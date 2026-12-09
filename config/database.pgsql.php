@@ -27,7 +27,7 @@ final class PgDatabase
             return self::$instance;
         }
 
-        $url = getenv('DATABASE_URL') ?: getenv('ARCHERY_DATABASE_URL') ?: '';
+        $url = getenv('DATABASE_URL') ?: getenv('ARCHERY_DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? '')) ?: ($_ENV['ARCHERY_DATABASE_URL'] ?? ($_SERVER['ARCHERY_DATABASE_URL'] ?? ''));
         if ($url === '') {
             throw new RuntimeException(
                 'DATABASE_URL is not set. Copy the connection string from Neon '
@@ -58,7 +58,7 @@ final class PgDatabase
 
         // Neon requires SSL. libpq reads PGSSLMODE at connection time,
         // so set the environment BEFORE creating the PDO object.
-        $sslmode = (string) ($query['sslmode'] ?? getenv('PGSSLMODE') ?: 'require');
+        $sslmode = (string) (($query['sslmode'] ?? '') ?: (getenv('PGSSLMODE') ?: ($_ENV['PGSSLMODE'] ?? ($_SERVER['PGSSLMODE'] ?? 'require'))));
         putenv('PGSSLMODE=' . $sslmode);
         if (!empty($query['channel_binding'])) {
             putenv('PGCHANNELBINDING=' . (string) $query['channel_binding']);

@@ -17,6 +17,17 @@ declare(strict_types=1);
     }
 })();
 
+// On serverless/CGI hosts (e.g. Vercel PHP) variables may arrive in
+// $_SERVER/$_ENV instead of the process environment (getenv()). Merge them
+// so getenv() checks below work everywhere. Real values win.
+(function (): void {
+    foreach (['DATABASE_URL', 'ARCHERY_DATABASE_URL', 'ARCHERY_DB_DRIVER', 'PGSSLMODE', 'VERCEL'] as $k) {
+        if (getenv($k) !== false && getenv($k) !== '') { continue; }
+        $v = $_ENV[$k] ?? $_SERVER[$k] ?? null;
+        if ($v !== null && $v !== '') { putenv($k . '=' . (string) $v); $_ENV[$k] = (string) $v; }
+    }
+})();
+
 /**
  * Konfigurasi koneksi database PDO.
  * - Jika DATABASE_URL (Neon / PostgreSQL) diset -> pakai PostgreSQL (config/database.pgsql.php).
@@ -60,7 +71,11 @@ final class Database
         $rootDir = dirname(__DIR__);
         $storageDir = $rootDir . DIRECTORY_SEPARATOR . 'storage';
         if (!is_dir($storageDir)) {
-            mkdir($storageDir, 0755, true);
+            @mkdir($storageDir, 0755, true);
+        }
+        // Serverless filesystems are often read-only (except /tmp).
+        if (!is_dir($storageDir) || !is_writable($storageDir)) {
+            $storageDir = sys_get_temp_dir();
         }
 
         $dbPath = getenv('ARCHERY_SQLITE_PATH') ?: ($storageDir . DIRECTORY_SEPARATOR . 'archery_scoring.sqlite');
