@@ -442,7 +442,10 @@
         // iOS Safari menyediakan heading kompas langsung (sudah dikompensasi kemiringan).
         if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
             heading = event.webkitCompassHeading;
-        } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)) {
+            // webkitCompassHeading mengacu ke bagian atas perangkat; sesuaikan dengan orientasi layar.
+            heading = (heading + screenAngle()) % 360;
+        } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)
+            && (event.type === 'deviceorientationabsolute' || event.absolute === true)) {
             // Gunakan alpha sebagai heading relatif perangkat; sesuaikan dengan sudut layar.
             heading = 360 - event.alpha;
             heading = (heading + screenAngle()) % 360;
