@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * PostgreSQL (Neon) connection for the archery scoring app.
+ *
+ * How to use:
+ * 1. Create a project at https://console.neon.tech (see render_ui button).
+ * 2. Copy the connection string from Neon (Dashboard -> Connect ->
+ *    "Connection string" with pgbouncer / pooled host).
+ * 3. Set the environment variable DATABASE_URL (or ARCHERY_DATABASE_URL)
+ *    to that string. Never commit the real URL to source control.
+ * 4. This class runs database/schema.pgsql.sql automatically on the
+ *    first connection, so the tables are created for you.
+ *
+ * Local fallback: if no DATABASE_URL is set, the app keeps using the
+ * SQLite file in storage/ (see config/database.php). Your tests and
+ * offline development keep working unchanged.
+ */
+final class PgDatabase
+{
+    private static ?PDO $instance = null;
+
+    public static function getConnection(): PDO
+    {
+        if (self::$instance !== null) {
+            return self::$instance;
+        }
+
+        $url = getenv('DATABASE_URL') ?: getenv('ARCHERY_DATABASE_URL') ?: '';
+        if ($url === '') {
+            throw new RuntimeException(
+                'DATABASE_URL is not set. Copy the connection string from Neon '
+                . 'and set it as an environment variable, for example: '
+                . 'DATABASE_URL=postgresql://user:pass@host/db?sslmode=require'
+            );
+        }
+
+        $parts = parse_url($url);
+        if ($parts === false || empty($parts['host'])) {
+            throw new RuntimeException('DATABASE_URL is not a valid PostgreSQL connection URL.');
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? 'postgres'));
+        if (!in_array($scheme, ['postgres', 'postgresql'], true)) {
+            throw new RuntimeException('DATABASE_URL must start with postgres:// or postgresql://');
+        }
+
+        $host = (string) $parts['host'];
+        $port = (string) ($parts['port'] ?? 5432);
+        $dbname = ltrim((string) ($parts['path'] ?? '/postgres'), '/');
+        $user = urldecode((string) ($parts['user'] ?? ''));
+        $pass = isset($parts['pass']) ? urldecode((string) $parts['pass']) : '';
+        $query = [];
+        if (!empty($parts['query'])) {
+            parse_str($parts['query'], $query);
+        }
+
+        // Neon requires SSL. libpq reads PGSSLMODE at connection time,
+        // so set the environment BEFORE creating the PDO object.
+        $sslmode = (string) ($query['sslmode'] ?? getenv('PGSSLMODE') ?: 'require');
+        putenv('PGSSLMODE=' . $sslmode);
+        if (!empty($query['channel_binding'])) {
+            putenv('PGCHANNELBINDING=' . (string) $query['channel_binding']);
+        }
+
+        $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s', $host, $port, $dbname, $sslmode);
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ];
+
+        $pdo = new PDO($dsn, $user, $pass, $options);
+
+        self::initializeSchema($pdo);
+        self::$instance = $pdo;
+        return $pdo;
+    }
+
+    private static function initializeSchema(PDO $pdo): void
+    {
+        $stmt = $pdo->query("SELECT to_regclass('public.users')");
+        $hasUsers = $stmt !== false && $stmt->fetchColumn() !== null;
+
+        if ($hasUsers) {
+            self::ensureColumns($pdo);
+            return;
+        }
+
+        $schemaFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'schema.pgsql.sql';
+        if (!is_file($schemaFile)) {
+            throw new RuntimeException('PostgreSQL schema file not found: ' . $schemaFile);
+        }
+        $sql = file_get_contents($schemaFile);
+        if ($sql === false || trim($sql) === '') {
+            throw new RuntimeException('PostgreSQL schema file is empty.');
+        }
+        $pdo->exec($sql);
+        self::ensureColumns($pdo);
+    }
+
+    private static function ensureColumns(PDO $pdo): void
+    {
+        $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT ''");
+        $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT NULL");
+        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(lower(username))');
+        $pdo->exec("UPDATE users SET username = trim(name) WHERE (username IS NULL OR trim(username) = '') AND trim(name) != ''");
+        $pdo->exec("ALTER TABLE auth_pins ADD COLUMN IF NOT EXISTS meta_json TEXT NOT NULL DEFAULT ''");
+    }
+}

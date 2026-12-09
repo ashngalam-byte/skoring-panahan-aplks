@@ -1,0 +1,9 @@
+/freebuff-sites-build/
+.env
+.env.local
+storage/*.sqlite*
+
+.DS_Store
+server.log
+.freebuff/
+.cloud-attachments/

@@ -1,0 +1,224 @@
+/* ==========================================================================
+   ARCHERY SCORING — Stylesheet Cetak & Ekspor Print-to-PDF (A4)
+   Mempertahankan struktur tabel utama 10 kolom & JUMLAH (12, 6, 3 kotak).
+   ========================================================================== */
+
+@page {
+    size: A4 portrait;
+    margin: 10mm 11mm;
+}
+
+* {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+
+body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px !important;
+}
+
+.auth-screen,
+.sidebar,
+.sidebar-backdrop,
+.top-navbar,
+.mobile-bottom-nav,
+.mobile-more-sheet,
+.mobile-topbar,
+.scoring-hero-banner,
+.scoring-spotlight-col,
+.no-print,
+.modal-backdrop,
+.toast-container {
+    display: none !important;
+}
+
+.th-full {
+    display: inline !important;
+}
+
+.th-short {
+    display: none !important;
+}
+
+.scoring-workspace-grid {
+    display: block !important;
+}
+
+.app-shell {
+    display: block !important;
+}
+
+.main-wrapper {
+    margin-left: 0 !important;
+}
+
+.main-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+}
+
+.page-view {
+    display: none !important;
+}
+
+#page-skoring {
+    display: block !important;
+}
+
+.print-only-header {
+    display: block !important;
+    margin-bottom: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.print-brand-row {
+    background: #111827 !important;
+    color: #ffffff !important;
+    padding: 9px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #16a34a;
+}
+
+.print-brand-row h1 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+}
+
+.print-brand-row p {
+    margin: 2px 0 0;
+    font-size: 10px;
+    color: #cbd5e1;
+}
+
+.print-total-pill {
+    background: #1d4ed8 !important;
+    color: #ffffff !important;
+    padding: 5px 12px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.print-total-pill span {
+    display: block;
+    font-size: 8.5px;
+    letter-spacing: 0.05em;
+}
+
+.print-total-pill strong {
+    font-size: 15px;
+}
+
+.print-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px 14px;
+    padding: 8px 12px;
+    background: #f8fafc !important;
+    font-size: 10.5px;
+}
+
+.print-meta-grid span {
+    color: #475569;
+}
+
+.card {
+    box-shadow: none !important;
+    border-radius: 4px !important;
+    padding: 8px 10px !important;
+    margin-bottom: 10px !important;
+}
+
+.scoring-table-card {
+    padding: 0 !important;
+    border: none !important;
+}
+
+.table-scroll-wrapper {
+    overflow: visible !important;
+}
+
+.scoring-table {
+    min-width: 100% !important;
+    width: 100% !important;
+}
+
+.scoring-table th,
+.scoring-table td {
+    border: 1px solid #64748b !important;
+}
+
+.scoring-table thead th {
+    padding: 5px 3px !important;
+    font-size: 9.5px !important;
+}
+
+.scoring-table tbody tr {
+    height: 24px !important;
+}
+
+.arrow-input {
+    height: 22px !important;
+    font-size: 11px !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.scoring-table tbody td.cell-subtotal {
+    font-size: 10.5px !important;
+    padding: 2px !important;
+}
+
+.scoring-table tfoot tr.total-score-row td {
+    padding: 6px 6px !important;
+}
+
+.scoring-table tfoot td.total-primary,
+.scoring-table tfoot td.total-group-sum {
+    font-size: 13px !important;
+}
+
+.scoring-table tfoot tr.total-breakdown-row td {
+    padding: 6px 8px !important;
+}
+
+.b-pill {
+    font-size: 9.5px !important;
+    padding: 2px 5px !important;
+}
+
+.training-data-grid {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr !important;
+    gap: 10px !important;
+}
+
+.print-only-block {
+    display: block !important;
+}
+
+.print-notes-mirror {
+    white-space: pre-wrap;
+    font-size: 10.5px;
+    line-height: 1.45;
+    min-height: 60px;
+}
+
+.session-summary-box {
+    margin-top: 6px !important;
+    padding: 6px 8px !important;
+}
+
+#scoring-coach {
+    border: none !important;
+    padding: 0 !important;
+    font-weight: 600;
+    background: transparent !important;
+}
+

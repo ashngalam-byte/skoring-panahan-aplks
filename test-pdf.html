@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test PDF Generator - ArrowScore</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px 5px;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+        .data-preview {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🎯 Test PDF Generator - ArrowScore</h1>
+        <p>Halaman ini untuk testing fitur unduh PDF yang baru ditambahkan.</p>
+        
+        <div>
+            <button class="btn btn-primary" onclick="testPDFGeneration()">
+                📄 Generate PDF Test
+            </button>
+            <button class="btn btn-secondary" onclick="testAPIFetch()">
+                🔍 Test API Fetch
+            </button>
+        </div>
+        
+        <div id="status"></div>
+        
+        <div class="info">
+            <strong>📋 Checklist Test:</strong>
+            <ul>
+                <li>✅ Library jsPDF dimuat dari CDN</li>
+                <li>✅ Library jspdf-autotable dimuat dari CDN</li>
+                <li>✅ API backup.php dapat diakses</li>
+                <li>⏳ Fungsi generate PDF bekerja dengan baik</li>
+            </ul>
+        </div>
+        
+        <div id="data-container"></div>
+    </div>
+
+    <!-- Load jsPDF libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status-' + type;
+            statusDiv.style.display = 'block';
+        }
+
+        async function testAPIFetch() {
+            try {
+                showStatus('Mengambil data dari API...', 'info');
+                
+                const response = await fetch('/api/backup.php?format=json');
+                const result = await response.json();
+                
+                if (!result.ok || !result.backup) {
+                    throw new Error('API response tidak valid');
+                }
+                
+                const backup = result.backup;
+                const data = backup.data || {};
+                
+                const athleteCount = data.athletes?.length || 0;
+                const sessionCount = data.training_sessions?.length || 0;
+                
+                showStatus(`✅ API berhasil! Ditemukan ${athleteCount} atlet dan ${sessionCount} sesi latihan.`, 'success');
+                
+                // Show data preview
+                const container = document.getElementById('data-container');
+                container.innerHTML = `
+                    <div class="data-preview">
+                        <strong>Data Preview:</strong><br>
+                        Exported At: ${backup.exported_at}<br>
+                        Athletes: ${athleteCount}<br>
+                        Training Sessions: ${sessionCount}<br><br>
+                        <strong>Sample Athlete:</strong><br>
+                        ${data.athletes && data.athletes[0] ? JSON.stringify(data.athletes[0], null, 2) : 'No data'}
+                    </div>
+                `;
+                
+            } catch (err) {
+                showStatus('❌ Error: ' + err.message, 'error');
+                console.error(err);
+            }
+        }
+
+        async function testPDFGeneration() {
+            try {
+                showStatus('Memulai proses pembuatan PDF...', 'info');
+
+                if (typeof window.jspdf === 'undefined') {
+                    throw new Error('Library jsPDF tidak dimuat. Pastikan koneksi internet aktif.');
+                }
+
+                const response = await fetch('/api/backup.php?format=json');
+                const result = await response.json();
+
+                if (!result.ok || !result.backup) {
+                    throw new Error('Gagal mengambil data backup dari API.');
+                }
+
+                const data = result.backup.data || {};
+                showStatus('Membuat dokumen PDF...', 'info');
+
+                // Copy dari backup.js handleDownloadPDF (tanpa save)
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const margin = 10;
+                let yPos = margin;
+
+                doc.setFontSize(14);
+                doc.setFont('helvetica', 'bold');
+                doc.text('ArrowScore - Data Cadangan', margin, yPos);
+                doc.setFontSize(8);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Diekspor: ${new Date().toLocaleDateString('id-ID')}`, pageWidth - margin, yPos, { align: 'right' });
+                yPos += 8;
+
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Ringkasan:`, margin, yPos);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`${data.athletes?.length || 0} Atlet | ${data.training_sessions?.length || 0} Sesi Latihan`, margin + 25, yPos);
+                yPos += 8;
+
+                if (data.athletes && data.athletes.length > 0) {
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('Daftar Atlet', margin, yPos);
+                    yPos += 5;
+
+                    const athleteRows = data.athletes.map((athlete, idx) => [
+                        idx + 1,
+                        athlete.name || '-',
+                        athlete.club || '-',
+                        athlete.bow_type || 'Recurve',
+                        athlete.phone || '-'
+                    ]);
+
+                    doc.autoTable({
+                        startY: yPos,
+                        head: [['No', 'Nama Atlet', 'Klub', 'Jenis Busur', 'Telepon']],
+                        body: athleteRows,
+                        theme: 'grid',
+                        styles: { fontSize: 7, cellPadding: 2, overflow: 'linebreak', cellWidth: 'wrap' },
+                        headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 7 },
+                        margin: { left: margin, right: margin },
+                        columnStyles: {
+                            0: { cellWidth: 8, halign: 'center' },
+                            1: { cellWidth: 35, halign: 'left' },
+                            2: { cellWidth: 30, halign: 'left' },
+                            3: { cellWidth: 22, halign: 'center' },
+                            4: { cellWidth: 25, halign: 'center' }
+                        },
+                        alternateRowStyles: { fillColor: [245, 245, 245] }
+                    });
+
+                    yPos = doc.lastAutoTable.finalY + 6;
+                }
+
+                if (data.training_sessions && data.training_sessions.length > 0) {
+                    const targetX = pageWidth - margin - 40;
+                    const targetY = yPos;
+                    doc.setFillColor(41, 128, 185);
+                    doc.circle(targetX + 20, targetY + 20, 18, 'F');
+                    doc.setFillColor(255, 255, 255);
+                    doc.circle(targetX + 20, targetY + 20, 14, 'F');
+                    doc.setFillColor(255, 0, 0);
+                    doc.circle(targetX + 20, targetY + 20, 10, 'F');
+                    doc.setFillColor(255, 255, 0);
+                    doc.circle(targetX + 20, targetY + 20, 6, 'F');
+                    doc.setDrawColor(139, 69, 19);
+                    doc.setLineWidth(1);
+                    doc.line(targetX + 5, targetY + 5, targetX + 18, targetY + 18);
+                    doc.setFillColor(139, 69, 19);
+                    doc.triangle(targetX + 18, targetY + 18, targetX + 15, targetY + 16, targetX + 16, targetY + 15, 'F');
+
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('Riwayat Sesi Latihan & Skor Panah', margin, yPos + 5);
+                    yPos += 10;
+
+                    const sessionRows = [];
+
+                    data.training_sessions.forEach((session) => {
+                        const infoLeft = ['Nama Atlet', 'Pelatih'];
+                        const infoLeftVal = [`: ${session.athlete_name || '-'}`, `: ${session.coach_name || '-'}`];
+                        const infoRight = ['Tanggal', 'Jarak / Panah'];
+                        const infoRightVal = [
+                            `: ${session.session_date || '-'}`,
+                            `: ${session.distance || '18m'} (${session.filled_arrows || 0}/72 panah, X: ${session.x_count || 0})`
+                        ];
+
+                        sessionRows.push([
+                            {
+                                content: `${infoLeft[0].padEnd(15)}${infoLeftVal[0].padEnd(25)}${infoRight[0].padEnd(15)}${infoRightVal[0]}\n${infoLeft[1].padEnd(15)}${infoLeftVal[1].padEnd(25)}${infoRight[1].padEnd(15)}${infoRightVal[1]}`,
+                                colSpan: 11,
+                                styles: { fillColor: [52, 73, 94], textColor: 255, fontStyle: 'normal', fontSize: 7, halign: 'left', cellPadding: 3, font: 'courier' }
+                            }
+                        ]);
+
+                        if (session.arrows && Array.isArray(session.arrows)) {
+                            // Header row 1: RAMBAHAN + Archer 1-6 (2 rows high) + JUMLAH
+                            sessionRows.push([
+                                { content: 'RAMBAHAN', rowSpan: 2, styles: { fillColor: [220, 230, 240], fontStyle: 'bold', fontSize: 10, valign: 'middle', cellPadding: 3.5, overflow: 'visible', minCellWidth: 30 } },
+                                ...(Array.from({ length: 6 }, (_, i) => ({
+                                    content: `Archer ${i + 1}`,
+                                    rowSpan: 2,
+                                    styles: { fillColor: [220, 230, 240], fontStyle: 'bold', fontSize: 10, valign: 'middle', cellPadding: 3.5, overflow: 'visible', minCellWidth: 20 }
+                                }))),
+                                { content: 'JUMLAH', colSpan: 4, styles: { fillColor: [200, 220, 230], fontStyle: 'bold', fontSize: 10, halign: 'center', cellPadding: 3.5, overflow: 'visible' } }
+                            ]);
+
+                            // Header row 2: Sub-kolom JUMLAH (1 Rmb | 2 Rmb | 4 Rmb | Total)
+                            sessionRows.push([
+                                { content: '1 Rmb', styles: { fillColor: [255, 243, 205], fontStyle: 'bold', fontSize: 9, halign: 'center', overflow: 'visible', minCellWidth: 18 } },
+                                { content: '2 Rmb', styles: { fillColor: [220, 237, 193], fontStyle: 'bold', fontSize: 9, halign: 'center', overflow: 'visible', minCellWidth: 18 } },
+                                { content: '4 Rmb', styles: { fillColor: [179, 229, 252], fontStyle: 'bold', fontSize: 9, halign: 'center', overflow: 'visible', minCellWidth: 18 } },
+                                { content: 'Total', styles: { fillColor: [255, 200, 200], fontStyle: 'bold', fontSize: 9, halign: 'center', overflow: 'visible', minCellWidth: 18 } }
+                            ]);
+
+                            for (let r = 0; r < 12; r++) {
+                                const rambahan = session.arrows[r] || [];
+                                const row = [
+                                    { content: `${r + 1}`, styles: { fillColor: [245, 245, 245], fontStyle: 'bold', fontSize: 10 } }
+                                ];
+                                for (let a = 0; a < 6; a++) {
+                                    row.push({ content: (rambahan[a] || '-').toString(), styles: { fontSize: 10 } });
+                                }
+                                const rambahanTotal = session.rambahan_totals?.[r];
+                                row.push({
+                                    content: rambahanTotal?.total !== undefined && rambahanTotal?.total !== null ? rambahanTotal.total.toString() : '-',
+                                    styles: { fillColor: [255, 243, 205], fontStyle: 'bold', fontSize: 10 }
+                                });
+                                if (r % 2 === 1) {
+                                    const sub2 = session.subtotals_2?.[Math.floor(r / 2)] || '-';
+                                    row.push({ content: sub2.toString(), styles: { fillColor: [220, 237, 193], fontStyle: 'bold', fontSize: 10 } });
+                                } else {
+                                    row.push({ content: '', styles: { fillColor: [220, 237, 193] } });
+                                }
+                                if (r % 4 === 3) {
+                                    const sub4 = session.subtotals_4?.[Math.floor(r / 4)] || '-';
+                                    row.push({ content: sub4.toString(), styles: { fillColor: [179, 229, 252], fontStyle: 'bold', fontSize: 10 } });
+                                } else {
+                                    row.push({ content: '', styles: { fillColor: [179, 229, 252] } });
+                                }
+                                if (r === 11) {
+                                    row.push({ content: (session.total_score || 0).toString(), styles: { fillColor: [255, 200, 200], fontStyle: 'bold', fontSize: 10 } });
+                                } else {
+                                    row.push({ content: '', styles: { fillColor: [255, 200, 200] } });
+                                }
+                                sessionRows.push(row);
+                            }
+
+                            sessionRows.push([
+                                { content: 'TOTAL SCORE (12 Rambahan / 72 Anak Panah)', colSpan: 7, styles: { fillColor: [100, 149, 237], textColor: 255, fontStyle: 'bold', fontSize: 8, halign: 'left', cellPadding: 3 } },
+                                ...Array(4).fill(0).map(() => ({
+                                    content: (session.total_score || 0).toString(),
+                                    styles: { fillColor: [100, 149, 237], textColor: 255, fontStyle: 'bold', fontSize: 10 }
+                                }))
+                            ]);
+
+                            const kel2 = session.subtotals_2 || [];
+                            const kel4 = session.subtotals_4 || [];
+                            let kel2Text = 'Kelompok 2 Rambahan: ';
+                            for (let i = 0; i < kel2.length; i++) {
+                                kel2Text += `R${i*2+1}-${i*2+2}: ${kel2[i] || 0}${i < kel2.length - 1 ? ' | ' : ''}`;
+                            }
+                            let kel4Text = 'Kelompok 4 Rambahan: ';
+                            for (let i = 0; i < kel4.length; i++) {
+                                kel4Text += `R${i*4+1}-${i*4+4}: ${kel4[i] || 0}${i < kel4.length - 1 ? ' | ' : ''}`;
+                            }
+                            sessionRows.push([{ content: kel2Text, colSpan: 11, styles: { fillColor: [245, 245, 245], fontSize: 7, halign: 'left', cellPadding: 2 } }]);
+                            sessionRows.push([{ content: kel4Text, colSpan: 11, styles: { fillColor: [245, 245, 245], fontSize: 7, halign: 'left', cellPadding: 2 } }]);
+                        }
+                    });
+
+                    doc.autoTable({
+                        startY: yPos,
+                        body: sessionRows,
+                        theme: 'grid',
+                        styles: { fontSize: 10, cellPadding: 3.5, halign: 'center', valign: 'middle', lineWidth: 0.3, lineColor: [150, 150, 150], overflow: 'visible', minCellWidth: 20, minCellHeight: 8 },
+                        margin: { left: margin, right: margin },
+                        columnStyles: {
+                            0: { cellWidth: 30 },  // RAMBAHAN
+                            1: { cellWidth: 20 },  // Archer 1
+                            2: { cellWidth: 20 },  // Archer 2
+                            3: { cellWidth: 20 },  // Archer 3
+                            4: { cellWidth: 20 },  // Archer 4
+                            5: { cellWidth: 20 },  // Archer 5
+                            6: { cellWidth: 20 },  // Archer 6
+                            7: { cellWidth: 18 },  // 1 Rmb
+                            8: { cellWidth: 18 },  // 2 Rmb
+                            9: { cellWidth: 18 },  // 4 Rmb
+                            10: { cellWidth: 18 }  // Total
+                        }
+                    });
+                }
+
+                doc.setFontSize(7);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(128);
+                doc.text(`ArrowScore Backup - 1 Halaman | Generated: ${new Date().toLocaleString('id-ID')}`, pageWidth / 2, pageHeight - 5, { align: 'center' });
+
+                const filename = `ArrowScore_Backup_${new Date().toISOString().split('T')[0]}.pdf`;
+                doc.save(filename);
+                showStatus(`✅ PDF berhasil dibuat dan diunduh! (${filename})`, 'success');
+            } catch (err) {
+                showStatus('❌ Error: ' + err.message, 'error');
+                console.error('PDF Generation Error:', err);
+            }
+        }
+
+        // Auto test on load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.jspdf !== 'undefined') {
+                console.log('✅ jsPDF loaded successfully');
+            } else {
+                console.error('❌ jsPDF not loaded');
+            }
+        });
+    </script>
+</body>
+</html>
