@@ -414,6 +414,7 @@
 
     /* ------------------------------------------------------------ Kompas */
     let compassStarted = false;
+    let compassAttached = false;
     let compassTimer = null;
     let lastHeading = null;
 
@@ -422,19 +423,41 @@
         return directions[Math.round(((degrees % 360) + 360) % 360 / 45) % 8];
     }
 
+    function screenAngle() {
+        try {
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+                return window.screen.orientation.angle;
+            }
+            if (typeof window.orientation === 'number') {
+                const angle = window.orientation;
+                return ((angle % 360) + 360) % 360;
+            }
+        } catch (e) { /* ignore */ }
+        return 0;
+    }
+
     function onOrientation(event) {
         let heading = null;
 
+        // iOS Safari menyediakan heading kompas langsung (sudah dikompensasi kemiringan).
         if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
             heading = event.webkitCompassHeading;
         } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)) {
+            // Gunakan alpha sebagai heading relatif perangkat; sesuaikan dengan sudut layar.
             heading = 360 - event.alpha;
+            heading = (heading + screenAngle()) % 360;
         }
 
         if (heading === null) return;
 
         heading = ((heading % 360) + 360) % 360;
         lastHeading = heading;
+
+        // Batalkan timer "sensor tidak tersedia" setelah pembacaan pertama.
+        if (compassTimer) {
+            clearTimeout(compassTimer);
+            compassTimer = null;
+        }
 
         if (el.compassDial) el.compassDial.style.transform = `rotate(${-heading}deg)`;
         if (el.compassDeg) el.compassDeg.textContent = `${Math.round(heading)}°`;
@@ -451,6 +474,8 @@
     }
 
     function attachCompass() {
+        if (compassAttached) return;
+        compassAttached = true;
         window.addEventListener('deviceorientationabsolute', onOrientation, true);
         window.addEventListener('deviceorientation', onOrientation, true);
 
