@@ -7,3 +7,4 @@ storage/*.sqlite*
 server.log
 .freebuff/
 .cloud-attachments/
+server8000.log
