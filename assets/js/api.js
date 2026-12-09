@@ -6,7 +6,8 @@
 (function (global) {
     'use strict';
 
-    const FALLBACK_PHP_ORIGIN = 'http://127.0.0.1:8000';
+    const FALLBACK_PHP_ORIGINS = ['http://127.0.0.1:8000', 'http://127.0.0.1:8080'];
+    const FALLBACK_PHP_ORIGIN = FALLBACK_PHP_ORIGINS[0];
     const TOKEN_STORAGE_KEY = 'archery_cross_origin_token_v1';
 
     let apiBase = global.location.protocol === 'file:' ? `${FALLBACK_PHP_ORIGIN}/` : '';
@@ -57,17 +58,19 @@
     async function tryEnablePhpFallback() {
         if (fallbackChecked) return false;
         fallbackChecked = true;
-        if (global.location.origin === FALLBACK_PHP_ORIGIN) {
+        if (FALLBACK_PHP_ORIGINS.includes(global.location.origin)) {
             return false;
         }
-        try {
-            const probe = await fetch(`${FALLBACK_PHP_ORIGIN}/api/auth.php`, buildFetchConfig({ method: 'GET' }));
-            const ct = probe.headers.get('content-type') || '';
-            if (probe.ok && ct.includes('application/json')) {
-                apiBase = `${FALLBACK_PHP_ORIGIN}/`;
-                return true;
-            }
-        } catch (_err) {}
+        for (const origin of FALLBACK_PHP_ORIGINS) {
+            try {
+                const probe = await fetch(`${origin}/api/auth.php`, buildFetchConfig({ method: 'GET' }));
+                const ct = probe.headers.get('content-type') || '';
+                if (probe.ok && ct.includes('application/json')) {
+                    apiBase = `${origin}/`;
+                    return true;
+                }
+            } catch (_err) {}
+        }
         return false;
     }
 
