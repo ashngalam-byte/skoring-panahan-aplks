@@ -448,6 +448,10 @@
         const cG = Math.cos(g), sG = Math.sin(g);
         const vx = -cA * sG - sA * sB * cG;
         const vy = -sA * sG + cA * sB * cG;
+        // Kasus degenerate (perangkat datar): gunakan rumus sederhana.
+        if (Math.abs(vx) < 1e-12 && Math.abs(vy) < 1e-12) {
+            return (360 - alpha + 360) % 360;
+        }
         let heading = Math.atan2(vx, vy);
         if (heading < 0) heading += 2 * Math.PI;
         return heading * (180 / Math.PI);
