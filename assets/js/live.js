@@ -436,23 +436,24 @@
         return 0;
     }
 
-    function onOrientation(event) {
-        let heading = null;
+    let lastScreenAngle = screenAngle();
 
-        // iOS Safari menyediakan heading kompas langsung (sudah dikompensasi kemiringan).
-        if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
-            heading = event.webkitCompassHeading;
-            // webkitCompassHeading mengacu ke bagian atas perangkat; sesuaikan dengan orientasi layar.
-            heading = (heading + screenAngle()) % 360;
-        } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)
-            && (event.type === 'deviceorientationabsolute' || event.absolute === true)) {
-            // Gunakan alpha sebagai heading relatif perangkat; sesuaikan dengan sudut layar.
-            heading = 360 - event.alpha;
-            heading = (heading + screenAngle()) % 360;
-        }
+    function tiltCompensatedHeading(alpha, beta, gamma) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const a = toRad(alpha);
+        const b = toRad(beta);
+        const g = toRad(gamma);
+        const cA = Math.cos(a), sA = Math.sin(a);
+        const cB = Math.cos(b), sB = Math.sin(b);
+        const cG = Math.cos(g), sG = Math.sin(g);
+        const vx = -cA * sG - sA * sB * cG;
+        const vy = -sA * sG + cA * sB * cG;
+        let heading = Math.atan2(vx, vy);
+        if (heading < 0) heading += 2 * Math.PI;
+        return heading * (180 / Math.PI);
+    }
 
-        if (heading === null) return;
-
+    function renderHeading(heading) {
         heading = ((heading % 360) + 360) % 360;
         lastHeading = heading;
 
@@ -469,6 +470,42 @@
         if (el.btnCompass) el.btnCompass.classList.add('hidden');
     }
 
+    function onOrientation(event) {
+        let baseHeading = null;
+
+        // iOS Safari menyediakan heading kompas langsung (sudah dikompensasi kemiringan).
+        if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)
+            && event.webkitCompassHeading >= 0) {
+            baseHeading = event.webkitCompassHeading;
+        } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)
+            && (event.type === 'deviceorientationabsolute' || event.absolute === true)) {
+            // Gunakan perhitungan kompas yang dikompensasi kemiringan bila beta/gamma tersedia.
+            if (typeof event.beta === 'number' && !Number.isNaN(event.beta)
+                && typeof event.gamma === 'number' && !Number.isNaN(event.gamma)) {
+                baseHeading = tiltCompensatedHeading(event.alpha, event.beta, event.gamma);
+            } else {
+                baseHeading = 360 - event.alpha;
+            }
+        }
+
+        if (baseHeading === null) return;
+
+        const angle = screenAngle();
+        lastScreenAngle = angle;
+        renderHeading(baseHeading + angle);
+    }
+
+    function handleScreenOrientationChange() {
+        setTimeout(() => {
+            const newAngle = screenAngle();
+            const delta = newAngle - lastScreenAngle;
+            lastScreenAngle = newAngle;
+            if (lastHeading !== null && delta % 360 !== 0) {
+                renderHeading(lastHeading + delta);
+            }
+        }, 50);
+    }
+
     function compassUnavailable() {
         if (lastHeading !== null) return;
         if (el.compassStatus) {
@@ -481,6 +518,10 @@
         compassAttached = true;
         window.addEventListener('deviceorientationabsolute', onOrientation, true);
         window.addEventListener('deviceorientation', onOrientation, true);
+        window.addEventListener('orientationchange', handleScreenOrientationChange);
+        if (window.screen && window.screen.orientation) {
+            window.screen.orientation.addEventListener('change', handleScreenOrientationChange);
+        }
 
         if (compassTimer) clearTimeout(compassTimer);
         compassTimer = setTimeout(compassUnavailable, 2500);
