@@ -26,7 +26,6 @@ set_exception_handler(static function (Throwable $e): void {
     echo json_encode([
         'ok' => false,
         'error' => 'Server belum dapat memuat data. Coba lagi beberapa saat.',
-        'detail' => $e->getMessage(),
     ], JSON_UNESCAPED_UNICODE);
 });
 
