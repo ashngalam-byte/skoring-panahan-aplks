@@ -69,13 +69,10 @@ final class PgDatabase
         }
         putenv('PGSSLMODE=' . $sslmode);
 
-        // Channel binding is optional. Never pass an unknown value to libpq.
-        $validChannelBinding = ['disable', 'prefer', 'require'];
-        $channelBinding = strtolower(trim((string) (($query['channel_binding'] ?? '') ?: (getenv('PGCHANNELBINDING') ?: ''))));
-        if (!in_array($channelBinding, $validChannelBinding, true)) {
-            $channelBinding = 'prefer';
-        }
-        putenv('PGCHANNELBINDING=' . $channelBinding);
+        // Channel binding is optional. Some serverless libpq builds cannot
+        // negotiate it, and Neon's pooled host may not offer it. Turn it off
+        // so the TLS connection (sslmode) still works everywhere.
+        putenv('PGCHANNELBINDING=disable');
 
         $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s;connect_timeout=10', $host, $port, $dbname, $sslmode);
         $options = [
