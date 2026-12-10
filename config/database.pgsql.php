@@ -74,6 +74,13 @@ final class PgDatabase
         // so the TLS connection (sslmode) still works everywhere.
         putenv('PGCHANNELBINDING=disable');
 
+        // Older libpq builds (some serverless PHP images) cannot send SNI.
+        // Neon then asks for the endpoint ID in the startup options.
+        $endpointId = explode('.', $host)[0];
+        if (preg_match('/^ep-[a-z0-9-]+$/i', $endpointId)) {
+            putenv('PGOPTIONS=endpoint=' . $endpointId);
+        }
+
         $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s;connect_timeout=10', $host, $port, $dbname, $sslmode);
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
