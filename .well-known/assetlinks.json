@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.arrowscore.app",
+      "sha256_cert_fingerprints": ["9C:76:11:DF:88:89:B6:1E:05:16:49:13:37:D3:12:41:05:57:2A:F4:95:63:E1:EE:58:0A:CB:A7:1B:9F:9A:75"]
+    }
+  }
+]
