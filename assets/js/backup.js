@@ -98,6 +98,29 @@
         }
     }
 
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = () => {
+                script.remove();
+                reject(new Error('Gagal memuat pembuat PDF. Periksa internet lalu coba lagi.'));
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    // Dimuat saat tombol ditekan agar halaman pertama tidak menunggu CDN.
+    async function ensurePdfLibrary() {
+        if (!window.jspdf) {
+            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        }
+        if (!window.jspdf.jsPDF.API.autoTable) {
+            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+        }
+    }
+
     async function handleDownloadPDF() {
         try {
             global.AppUtils.showToast('Mengunduh data dan membuat PDF...', 'info', 2000);
@@ -112,6 +135,8 @@
 
             const backup = result.backup;
             const data = backup.data || {};
+
+            await ensurePdfLibrary();
 
             // Inisialisasi jsPDF - LANDSCAPE untuk muat dalam 1 halaman
             const { jsPDF } = window.jspdf;

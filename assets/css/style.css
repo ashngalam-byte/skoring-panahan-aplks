@@ -7563,3 +7563,50 @@ img, svg, video, canvas, iframe {
     }
 }
 
+/* =====================================================================
+   Mode ringan: efek berikut digambar ulang terus-menerus dan membuat HP
+   serta laptop tanpa GPU kuat tersendat. Letakkan paling akhir.
+   ===================================================================== */
+*,
+*::before,
+*::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body::before,
+.forest-ambience::before,
+.forest-ambience::after,
+.spotlight-score-card,
+.spotlight-score-card::before,
+.spotlight-trophy,
+.home-hero-actions .btn-primary,
+.header-actions .btn-primary {
+    animation: none !important;
+    will-change: auto !important;
+}
+
+/* Tanpa blur, kaca tipis membuat teks di belakangnya tembus. Pertebal latarnya. */
+.card:not(.spotlight-score-card),
+.kpi-card:not(.kpi-blue):not(.kpi-green),
+.live-section-head,
+.page-header,
+.home-hero.card {
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 253, 248, 0.9)) !important;
+}
+
+.top-navbar,
+.mobile-bottom-nav {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.97)) !important;
+}
+
+/* Lapisan hujan hanya dirender saat memang hujan. */
+.weather-rain {
+    display: none;
+}
+
+html.cuaca-gerimis .weather-rain,
+html.cuaca-hujan .weather-rain,
+html.cuaca-badai .weather-rain {
+    display: block;
+}
