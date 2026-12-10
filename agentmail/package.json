@@ -1,0 +1,21 @@
+{
+  "name": "arrow-target-score-agentmail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgentMail inbox for the Arrow Target Score agent: send mail, receive replies.",
+  "type": "module",
+  "main": "agent.js",
+  "scripts": {
+    "inbox": "node agent.js create-inbox",
+    "send": "node agent.js send",
+    "reply": "node agent.js reply",
+    "watch": "node agent.js watch",
+    "serve": "node agent.js serve"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "agentmail": "0.5.56",
+    "dotenv": "18.0.10",
+    "svix": "2.11.2"
+  }
+}

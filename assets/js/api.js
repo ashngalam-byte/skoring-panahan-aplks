@@ -31,6 +31,34 @@
         } catch (_err) {}
     }
 
+    /* Browser messages differ per engine (Safari, Chrome, Firefox).
+       Replace technical text with a short message the user understands. */
+    function toFriendlyMessage(err, fallback) {
+        const raw = String((err && err.message) || '').trim();
+        const low = raw.toLowerCase();
+        const friendly = [
+            'the string did not match the expected pattern',
+            'load failed',
+            'failed to fetch',
+            'networkerror',
+            'the internet connection appears to be offline',
+            'the request timed out',
+        ];
+        if (raw === '' || friendly.some((text) => low.includes(text))) {
+            return fallback || 'Koneksi ke server gagal. Periksa internet lalu coba lagi.';
+        }
+        return raw;
+    }
+
+    async function readJson(response) {
+        const textBody = await response.text().catch(() => '');
+        try {
+            return JSON.parse(textBody);
+        } catch (_err) {
+            throw new Error('Server mengirim jawaban yang tidak dikenali. Coba lagi beberapa saat.');
+        }
+    }
+
     function resolveUrl(path) {
         if (!path) return '';
         if (/^https?:\/\//i.test(path)) return path;
@@ -79,11 +107,19 @@
         try {
             response = await fetch(resolveUrl(path), buildFetchConfig(options));
         } catch (networkErr) {
-            const switched = await tryEnablePhpFallback();
+            let switched = false;
+            try {
+                switched = await tryEnablePhpFallback();
+            } catch (_err) {
+                switched = false;
+            }
             if (switched) {
                 response = await fetch(resolveUrl(path), buildFetchConfig(options));
             } else {
-                throw new Error('Server PHP belum aktif. Jalankan "php -S 127.0.0.1:8000" lalu muat ulang.');
+                throw new Error(toFriendlyMessage(
+                    networkErr,
+                    'Tidak dapat terhubung ke server. Periksa internet lalu muat ulang halaman.'
+                ));
             }
         }
 
@@ -110,7 +146,7 @@
         const contentType = response.headers.get('content-type') || '';
 
         if (contentType.includes('application/json')) {
-            const data = await response.json();
+            const data = await readJson(response);
             if (!response.ok || data.ok === false) {
                 const detailMsg = Array.isArray(data.details) && data.details.length
                     ? ` (${data.details[0]})`
@@ -129,6 +165,11 @@
         const textBody = await response.clone().text().catch(() => '');
         if (textBody.trimStart().startsWith('<?php') || response.status === 405 || response.status === 404) {
             throw new Error('Server PHP belum aktif. Buka aplikasi melalui server PHP (mis. Herd atau php -S 127.0.0.1:8000).');
+        }
+
+        // PHP fatal error pages are HTML. Do not show their raw text.
+        if (/<br\s*\/?>|<b>|fatal error|uncaught/i.test(textBody)) {
+            throw new Error('Server sedang bermasalah. Coba lagi beberapa saat.');
         }
 
         if (!response.ok) {
@@ -260,7 +301,7 @@
         updateProfile: (payload) => request('api/profile.php', { method: 'POST', body: JSON.stringify(payload) }),
         uploadProfileFormData: async (formData) => {
             const response = await rawFetch('api/profile.php', { method: 'POST', body: formData });
-            const data = await response.json();
+            const data = await readJson(response);
             if (!response.ok || data.ok === false) {
                 throw new Error(data.error || `HTTP ${response.status}`);
             }

@@ -28,6 +28,8 @@ final class PgDatabase
         }
 
         $url = getenv('DATABASE_URL') ?: getenv('ARCHERY_DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? ($_SERVER['DATABASE_URL'] ?? '')) ?: ($_ENV['ARCHERY_DATABASE_URL'] ?? ($_SERVER['ARCHERY_DATABASE_URL'] ?? ''));
+        // Some hosts paste the value with quotes or trailing whitespace.
+        $url = trim((string) $url, " \t\n\r\0\x0B\"'");
         if ($url === '') {
             throw new RuntimeException(
                 'DATABASE_URL is not set. Copy the connection string from Neon '
@@ -58,13 +60,24 @@ final class PgDatabase
 
         // Neon requires SSL. libpq reads PGSSLMODE at connection time,
         // so set the environment BEFORE creating the PDO object.
-        $sslmode = (string) (($query['sslmode'] ?? '') ?: (getenv('PGSSLMODE') ?: ($_ENV['PGSSLMODE'] ?? ($_SERVER['PGSSLMODE'] ?? 'require'))));
-        putenv('PGSSLMODE=' . $sslmode);
-        if (!empty($query['channel_binding'])) {
-            putenv('PGCHANNELBINDING=' . (string) $query['channel_binding']);
+        // Accept only values libpq knows. A pasted URL may carry extra text
+        // (for example "require__"), and libpq refuses to connect then.
+        $validSslModes = ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'];
+        $sslmode = strtolower(trim((string) (($query['sslmode'] ?? '') ?: (getenv('PGSSLMODE') ?: ($_ENV['PGSSLMODE'] ?? ($_SERVER['PGSSLMODE'] ?? 'require'))))));
+        if (!in_array($sslmode, $validSslModes, true)) {
+            $sslmode = 'require';
         }
+        putenv('PGSSLMODE=' . $sslmode);
 
-        $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s', $host, $port, $dbname, $sslmode);
+        // Channel binding is optional. Never pass an unknown value to libpq.
+        $validChannelBinding = ['disable', 'prefer', 'require'];
+        $channelBinding = strtolower(trim((string) (($query['channel_binding'] ?? '') ?: (getenv('PGCHANNELBINDING') ?: ''))));
+        if (!in_array($channelBinding, $validChannelBinding, true)) {
+            $channelBinding = 'prefer';
+        }
+        putenv('PGCHANNELBINDING=' . $channelBinding);
+
+        $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=%s;connect_timeout=10', $host, $port, $dbname, $sslmode);
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

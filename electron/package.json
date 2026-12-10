@@ -1,0 +1,15 @@
+{
+  "name": "arrow-target-score",
+  "version": "1.0.0",
+  "description": "Arrow Target Score desktop app",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "dependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  }
+}

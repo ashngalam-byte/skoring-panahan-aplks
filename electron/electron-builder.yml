@@ -1,0 +1,18 @@
+appId: com.arrowtargetscore.app
+productName: Arrow Target Score
+directories:
+  output: release
+mac:
+  category: public.app-category.sports
+  target:
+    - target: dmg
+      arch:
+        - x64
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

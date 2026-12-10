@@ -12,6 +12,23 @@ declare(strict_types=1);
  * by Vercel. Make sure vercel.json has a catch-all rewrite only for /api/*.
  */
 
+// A fatal error must never print an HTML page to the browser: the app reads
+// JSON only. Log the details and send a short JSON error instead.
+ini_set('display_errors', '0');
+ini_set('html_errors', '0');
+
+set_exception_handler(static function (Throwable $e): void {
+    error_log('[archery] ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(503);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode([
+        'ok' => false,
+        'error' => 'Server belum dapat memuat data. Coba lagi beberapa saat.',
+    ], JSON_UNESCAPED_UNICODE);
+});
+
 require_once dirname(__DIR__) . '/config/database.php';
 
 // 1. Root path is served by index.php itself (readfile index.html).
@@ -41,7 +58,7 @@ if (str_starts_with($uri, '/api/')) {
     // Only dispatch to known api files that exist locally. This prevents
     // falling back to disk autoloaded functions for every random path.
     $apiDir = __DIR__;
-    if (is_file($apiDir . '/' . $target)) {
+    if ($target !== 'index.php' && is_file($apiDir . '/' . $target)) {
         require_once $apiDir . '/' . $target;
         $dispatched = true;
     }

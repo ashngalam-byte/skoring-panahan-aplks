@@ -8,3 +8,5 @@ server.log
 .freebuff/
 .cloud-attachments/
 server8000.log
+
+agentmail/node_modules/
