@@ -13,7 +13,7 @@
         atlet: 'Data Atlet',
         statistik: 'Statistik',
         pengaturan: 'Pengaturan',
-        backup: 'Backup Data',
+        backup: 'Simpan Data',
         tentang: 'Tentang',
     };
 

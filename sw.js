@@ -1,5 +1,5 @@
 /* ArrowScore service worker: app shell caching only. API responses are never cached. */
-const CACHE_NAME = 'arrowscore-shell-v6';
+const CACHE_NAME = 'arrowscore-shell-v7';
 
 const APP_SHELL = [
   '/offline.html',

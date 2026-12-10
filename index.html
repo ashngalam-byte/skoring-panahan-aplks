@@ -183,7 +183,7 @@
                         <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
                         <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                     </svg>
-                    <span>Backup Data</span>
+                    <span>Simpan Data</span>
                 </button>
                 <button type="button" class="nav-item" data-page="profil">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1474,54 +1474,52 @@
                 <section id="page-backup" class="page-view" aria-labelledby="heading-backup">
                     <div class="page-header">
                         <div>
-                            <h1 id="heading-backup">Backup &amp; Pemulihan Data</h1>
-                            <p class="page-subtitle">Cadangkan seluruh data atlet, sesi latihan, skor panah, dan pengaturan secara aman.</p>
+                            <h1 id="heading-backup">Simpan &amp; Kembalikan Data</h1>
+                            <p class="page-subtitle">Simpan salinan data latihan Anda supaya tidak hilang.</p>
                         </div>
                     </div>
 
                     <div class="backup-grid">
                         <div class="card">
-                            <h2>Cadangkan Data</h2>
-                            <p class="card-desc">Membuat salinan data atlet, riwayat sesi latihan, skor panah, dan pengaturan. Simpan file cadangan di tempat yang aman, misalnya Google Drive atau flashdisk.</p>
+                            <h2>Simpan Data</h2>
+                            <p class="card-desc">Pilih salah satu sesuai kebutuhan.</p>
                             <div class="backup-actions">
-                                <button type="button" id="btn-download-json-backup" class="btn btn-primary">Unduh File Cadangan (.json)</button>
-                                <button type="button" id="btn-download-sql-backup" class="btn btn-secondary">Unduh Arsip Tabel (.sql)</button>
-                                <button type="button" id="btn-download-pdf-backup" class="btn btn-secondary">Unduh PDF</button>
+                                <button type="button" id="btn-download-json-backup" class="btn btn-primary">Simpan Cadangan</button>
+                                <button type="button" id="btn-download-pdf-backup" class="btn btn-secondary">Unduh Laporan (PDF)</button>
                             </div>
                             <ul class="backup-notes">
-                                <li><strong>File Cadangan (.json)</strong> &mdash; berisi seluruh data aplikasi dan <strong>dapat dipulihkan</strong> melalui halaman ini. Inilah file yang perlu Anda simpan secara rutin.</li>
-                                <li><strong>Arsip Tabel (.sql)</strong> &mdash; berisi perintah pembuatan dan pengisian tabel database. Berguna untuk dokumentasi atau keperluan teknis, tetapi <strong>tidak dapat dipulihkan</strong> lewat halaman ini.</li>
-                                <li><strong>Unduh PDF</strong> &mdash; membuat dokumen PDF berisi ringkasan data atlet, riwayat sesi latihan, dan detail skor. Berguna untuk dokumentasi cetak atau berbagi data dalam format yang mudah dibaca, tetapi <strong>tidak dapat dipulihkan</strong> ke dalam aplikasi.</li>
+                                <li><strong>Simpan Cadangan</strong> &mdash; untuk jaga-jaga kalau data hilang. File ini tidak untuk dibaca, tetapi <strong>bisa dikembalikan</strong> ke aplikasi.</li>
+                                <li><strong>Unduh Laporan (PDF)</strong> &mdash; untuk <strong>dibaca, dicetak, atau dikirim</strong> ke orang lain. Tidak bisa dikembalikan ke aplikasi.</li>
                             </ul>
-                            <div class="backup-callout">Disarankan mengunduh file cadangan <strong>.json</strong> secara rutin, terutama sebelum mengubah data dalam jumlah besar atau memakai mode <strong>Ganti Semua</strong>.</div>
+                            <div class="backup-callout">Simpan file cadangan di tempat aman, misalnya Google Drive.</div>
                         </div>
 
                         <div class="card">
-                            <h2>Pulihkan Data</h2>
-                            <p class="card-desc">Kembalikan data dari file cadangan <strong>.json</strong> yang sebelumnya Anda unduh dari ArrowScore.</p>
+                            <h2>Kembalikan Data</h2>
+                            <p class="card-desc">Dipakai hanya kalau data hilang atau Anda pindah akun.</p>
                             <ol class="backup-steps">
-                                <li>Pilih file cadangan dengan akhiran <strong>.json</strong>.</li>
-                                <li>Periksa ringkasan jumlah atlet dan sesi yang terbaca.</li>
-                                <li>Pilih <strong>Mode Pemulihan</strong> sesuai kebutuhan.</li>
-                                <li>Tekan <strong>Pulihkan Data</strong>, lalu setujui konfirmasi.</li>
+                                <li>Pilih file cadangan yang pernah Anda simpan.</li>
+                                <li>Periksa jumlah atlet dan sesi yang terbaca.</li>
+                                <li>Pilih cara mengembalikannya.</li>
+                                <li>Tekan <strong>Kembalikan Data</strong>, lalu setujui konfirmasi.</li>
                             </ol>
                             <div class="form-group">
-                                <label for="backup-file-input">Pilih File Cadangan (.json)</label>
+                                <label for="backup-file-input">Pilih File Cadangan</label>
                                 <input type="file" id="backup-file-input" accept=".json,application/json">
-                                <p class="backup-field-hint">Hanya file cadangan ArrowScore berformat <strong>.json</strong> yang dapat dipulihkan di sini.</p>
+                                <p class="backup-field-hint">Pilih file bernama &ldquo;backup&rdquo; yang diunduh lewat tombol Simpan Cadangan. File PDF tidak bisa dipakai.</p>
                             </div>
                             <div id="backup-preview-box" class="backup-preview hidden"></div>
                             <div class="form-group">
-                                <label for="backup-restore-mode">Mode Pemulihan</label>
+                                <label for="backup-restore-mode">Cara Mengembalikan</label>
                                 <select id="backup-restore-mode">
-                                    <option value="merge">Gabungkan dengan data saat ini (Merge)</option>
-                                    <option value="replace">Ganti seluruh data yang ada (Replace)</option>
+                                    <option value="merge">Tambahkan ke data sekarang</option>
+                                    <option value="replace">Hapus data sekarang, ganti dengan isi file</option>
                                 </select>
                             </div>
                             <div id="backup-mode-help" class="backup-mode-help" role="note">
                                 <strong>Gabungkan (Merge):</strong> data dari file ditambahkan ke data yang sudah ada. Atlet dengan nama yang sama tidak digandakan, tetapi sesi latihan dari file tetap ditambahkan. Data saat ini tidak dihapus.
                             </div>
-                            <button type="button" id="btn-restore-backup" class="btn btn-primary" disabled>Pulihkan Data</button>
+                            <button type="button" id="btn-restore-backup" class="btn btn-primary" disabled>Kembalikan Data</button>
                             <p class="backup-button-hint">Tombol aktif setelah file cadangan berhasil dibaca.</p>
                         </div>
                     </div>
@@ -1593,7 +1591,7 @@
                     <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
                     <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                 </svg>
-                <span>Backup Data</span>
+                <span>Simpan Data</span>
             </button>
             <button type="button" class="more-sheet-item" data-page="tentang">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
