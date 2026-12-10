@@ -27,17 +27,23 @@ function findUsersByUsername(PDO $pdo, string $usernameRaw): array
 try {
     if ($method === 'GET') {
         $user = getAuthenticatedUser($pdo);
-        $statsRow = $pdo->query(
+        $ownerId = $user !== null ? (int) $user['id'] : 0;
+        $statsStmt = $pdo->prepare(
             'SELECT COUNT(*) AS total_sessions, COALESCE(MAX(total_score), 0) AS best_score, COALESCE(ROUND(AVG(total_score), 1), 0) AS avg_score
-             FROM training_sessions'
-        )->fetch() ?: [];
+             FROM training_sessions WHERE user_id = :uid'
+        );
+        $statsStmt->execute([':uid' => $ownerId]);
+        $statsRow = $statsStmt->fetch() ?: [];
 
-        $latestSession = $pdo->query(
+        $latestStmt = $pdo->prepare(
             'SELECT id, athlete_name, session_date, total_score, distance
              FROM training_sessions
+             WHERE user_id = :uid
              ORDER BY session_date DESC, id DESC
              LIMIT 1'
-        )->fetch() ?: null;
+        );
+        $latestStmt->execute([':uid' => $ownerId]);
+        $latestSession = $latestStmt->fetch() ?: null;
 
         jsonResponse([
             'ok' => true,

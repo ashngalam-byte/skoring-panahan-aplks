@@ -103,7 +103,7 @@
             global.AppUtils.showToast('Mengunduh data dan membuat PDF...', 'info', 2000);
 
             // Fetch data dari API
-            const response = await fetch(global.ArcheryApi.resolveUrl('api/backup.php?format=json'));
+            const response = await global.ArcheryApi.rawFetch('api/backup.php?format=json');
             const result = await response.json();
 
             if (!result.ok || !result.backup) {

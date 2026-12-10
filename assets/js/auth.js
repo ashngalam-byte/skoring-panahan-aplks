@@ -462,13 +462,13 @@
 
         try {
             await global.ArcheryApi.logout();
-        } catch (_err) {}
+        } catch (err) {
+            global.AppUtils.showToast(err.message || 'Gagal keluar. Coba lagi.', 'error');
+            return;
+        }
 
-        state.user = null;
-        setAuthMode('login');
-        dom.appShell.classList.add('hidden');
-        dom.authScreen.classList.remove('hidden');
-        global.AppUtils.showToast('Anda telah keluar dari akun.', 'info');
+        // Muat ulang agar data akun sebelumnya tidak tertinggal di layar.
+        global.location.reload();
     }
 
     function bindEvents() {

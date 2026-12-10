@@ -14,7 +14,7 @@ const ARCHERY_ARROWS_PER_RAMBAHAN = 6;
  *
  * @return array<string, mixed>
  */
-function getAppSettings(PDO $pdo): array
+function getAppSettings(PDO $pdo, int $userId): array
 {
     $defaults = [
         'club_name' => 'Archery Club Indonesia',
@@ -27,16 +27,14 @@ function getAppSettings(PDO $pdo): array
         'quick_keypad' => 'auto',
         'confirm_reset' => true,
         'auto_save_draft' => true,
-        'wa_gateway_url' => '',
-        'wa_gateway_token' => '',
     ];
 
-    $stmt = $pdo->query('SELECT setting_key, setting_value FROM app_settings');
-    if ($stmt === false) {
-        return $defaults;
-    }
+    // app_settings = nilai bawaan bersama; user_settings milik akun menimpanya.
+    $rows = $pdo->query('SELECT setting_key, setting_value FROM app_settings')->fetchAll();
+    $own = $pdo->prepare('SELECT setting_key, setting_value FROM user_settings WHERE user_id = :uid');
+    $own->execute([':uid' => $userId]);
 
-    foreach ($stmt->fetchAll() as $row) {
+    foreach (array_merge($rows, $own->fetchAll()) as $row) {
         $key = (string) $row['setting_key'];
         $val = (string) $row['setting_value'];
         switch ($key) {
@@ -54,8 +52,6 @@ function getAppSettings(PDO $pdo): array
             case 'club_name':
             case 'default_distance':
             case 'quick_keypad':
-            case 'wa_gateway_url':
-            case 'wa_gateway_token':
                 $defaults[$key] = $val;
                 break;
         }

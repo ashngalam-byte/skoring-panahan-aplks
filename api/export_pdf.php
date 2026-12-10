@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 require_once dirname(__DIR__) . '/includes/session_repository.php';
 
 /**
@@ -136,7 +137,8 @@ final class SimpleArcheryPdf
 
 $method = requireMethod(['GET', 'POST']);
 $pdo = Database::getConnection();
-$settings = getAppSettings($pdo);
+$userId = requireUserId($pdo);
+$settings = getAppSettings($pdo, $userId);
 
 try {
     $session = null;
@@ -145,7 +147,7 @@ try {
         if ($id <= 0) {
             jsonError('ID sesi latihan wajib disertakan.', 400);
         }
-        $session = fetchSessionDetail($pdo, $id);
+        $session = fetchSessionDetail($pdo, $id, $userId);
         if ($session === null) {
             jsonError('Sesi latihan tidak ditemukan.', 404);
         }

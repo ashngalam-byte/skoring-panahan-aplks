@@ -44,11 +44,12 @@ $lite = new PDO('sqlite:' . $sqlitePath, null, null, [
 ]);
 
 $tables = [
-    'athletes' => ['id', 'name', 'club', 'bow_type', 'phone', 'notes', 'created_at', 'updated_at'],
-    'training_sessions' => ['id', 'athlete_id', 'athlete_name', 'session_date', 'coach_name', 'distance', 'notes', 'total_score', 'filled_arrows', 'x_count', 'subtotals_2_json', 'subtotals_4_json', 'created_at', 'updated_at'],
+    'athletes' => ['id', 'user_id', 'name', 'club', 'bow_type', 'phone', 'notes', 'created_at', 'updated_at'],
+    'training_sessions' => ['id', 'user_id', 'athlete_id', 'athlete_name', 'session_date', 'coach_name', 'distance', 'notes', 'total_score', 'filled_arrows', 'x_count', 'subtotals_2_json', 'subtotals_4_json', 'created_at', 'updated_at'],
     'arrow_scores' => ['id', 'session_id', 'rambahan_no', 'arrow_no', 'raw_value', 'numeric_value'],
     'rambahan_totals' => ['id', 'session_id', 'rambahan_no', 'total_score', 'filled_count', 'x_count'],
     'app_settings' => ['setting_key', 'setting_value', 'updated_at'],
+    'user_settings' => ['user_id', 'setting_key', 'setting_value', 'updated_at'],
     'users' => ['id', 'username', 'name', 'email', 'phone_wa', 'password_hash', 'avatar_path', 'role', 'club', 'bio', 'wa_verified', 'onboarding_done', 'created_at', 'updated_at'],
     'auth_pins' => ['id', 'identifier', 'target_wa', 'pin_hash', 'purpose', 'meta_json', 'attempts', 'expires_at', 'used_at', 'created_at'],
     'user_tokens' => ['id', 'user_id', 'token_hash', 'expires_at', 'created_at'],
@@ -70,6 +71,13 @@ try {
         'user_tokens' => 'user_id IN (SELECT id FROM users)',
     ];
     foreach ($tables as $table => $columns) {
+        // Older SQLite files may lack newer tables or columns.
+        $existing = array_column($lite->query("PRAGMA table_info({$table})")->fetchAll(), 'name');
+        $columns = array_values(array_intersect($columns, $existing));
+        if ($columns === []) {
+            $counts[$table] = 0;
+            continue;
+        }
         $where = isset($skipOrphans[$table]) ? " WHERE {$skipOrphans[$table]}" : '';
         $rows = $lite->query("SELECT " . implode(', ', $columns) . " FROM {$table}{$where} ORDER BY 1 ASC")->fetchAll();
         if ($rows === []) {
@@ -90,7 +98,7 @@ try {
     }
 
     foreach (array_keys($tables) as $table) {
-        if ($table === 'app_settings') {
+        if ($table === 'app_settings' || $table === 'user_settings') {
             continue;
         }
         $pg->exec("SELECT setval(pg_get_serial_sequence('{$table}', 'id'), COALESCE((SELECT MAX(id) FROM {$table}), 0) + 1, false)");

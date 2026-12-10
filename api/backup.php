@@ -2,25 +2,35 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 require_once dirname(__DIR__) . '/includes/session_repository.php';
 
 $method = requireMethod(['GET', 'POST']);
 $pdo = Database::getConnection();
+$userId = requireUserId($pdo);
 
 try {
     if ($method === 'GET') {
         $format = strtolower((string) ($_GET['format'] ?? 'json'));
 
-        $athletes = $pdo->query('SELECT * FROM athletes ORDER BY id ASC')->fetchAll();
-        $sessionIds = $pdo->query('SELECT id FROM training_sessions ORDER BY id ASC')->fetchAll(PDO::FETCH_COLUMN);
+        $athStmt = $pdo->prepare(
+            'SELECT id, name, club, bow_type, phone, notes, created_at, updated_at FROM athletes WHERE user_id = :uid ORDER BY id ASC'
+        );
+        $athStmt->execute([':uid' => $userId]);
+        $athletes = $athStmt->fetchAll();
+        $idStmt = $pdo->prepare('SELECT id FROM training_sessions WHERE user_id = :uid ORDER BY id ASC');
+        $idStmt->execute([':uid' => $userId]);
+        $sessionIds = $idStmt->fetchAll(PDO::FETCH_COLUMN);
         $sessions = [];
         foreach ($sessionIds as $sid) {
-            $detail = fetchSessionDetail($pdo, (int) $sid);
+            $detail = fetchSessionDetail($pdo, (int) $sid, $userId);
             if ($detail !== null) {
                 $sessions[] = $detail;
             }
         }
-        $settings = $pdo->query('SELECT setting_key, setting_value, updated_at FROM app_settings ORDER BY setting_key ASC')->fetchAll();
+        $setStmt = $pdo->prepare('SELECT setting_key, setting_value, updated_at FROM user_settings WHERE user_id = :uid ORDER BY setting_key ASC');
+        $setStmt->execute([':uid' => $userId]);
+        $settings = $setStmt->fetchAll();
 
         if ($format === 'sql') {
             $filename = 'archery_scoring_backup_' . date('Ymd_His') . '.sql';
@@ -39,12 +49,17 @@ try {
             echo "-- Dibuat pada: " . date('Y-m-d H:i:s') . "\n\n";
             $isPgsql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
             echo ($isPgsql ? "-- PostgreSQL (Neon)\nSET session_replication_role = replica;\n" : "PRAGMA foreign_keys = OFF;\n") . "BEGIN TRANSACTION;\n";
-            echo "DELETE FROM arrow_scores;\nDELETE FROM rambahan_totals;\nDELETE FROM training_sessions;\nDELETE FROM athletes;\n\n";
+            $ownSessions = "SELECT id FROM training_sessions WHERE user_id = {$userId}";
+            echo "DELETE FROM arrow_scores WHERE session_id IN ({$ownSessions});\n";
+            echo "DELETE FROM rambahan_totals WHERE session_id IN ({$ownSessions});\n";
+            echo "DELETE FROM training_sessions WHERE user_id = {$userId};\n";
+            echo "DELETE FROM athletes WHERE user_id = {$userId};\n\n";
 
             foreach ($athletes as $a) {
                 echo sprintf(
-                    "INSERT INTO athletes (id, name, club, bow_type, phone, notes, created_at, updated_at) VALUES (%d, %s, %s, %s, %s, %s, %s, %s);\n",
+                    "INSERT INTO athletes (id, user_id, name, club, bow_type, phone, notes, created_at, updated_at) VALUES (%d, %d, %s, %s, %s, %s, %s, %s, %s);\n",
                     (int) $a['id'],
+                    $userId,
                     $sqlEsc($a['name']),
                     $sqlEsc($a['club']),
                     $sqlEsc($a['bow_type']),
@@ -58,8 +73,9 @@ try {
             echo "\n";
             foreach ($sessions as $s) {
                 echo sprintf(
-                    "INSERT INTO training_sessions (id, athlete_id, athlete_name, session_date, coach_name, distance, notes, total_score, filled_arrows, x_count, subtotals_2_json, subtotals_4_json, created_at, updated_at) VALUES (%d, %s, %s, %s, %s, %s, %s, %d, %d, %d, %s, %s, %s, %s);\n",
+                    "INSERT INTO training_sessions (id, user_id, athlete_id, athlete_name, session_date, coach_name, distance, notes, total_score, filled_arrows, x_count, subtotals_2_json, subtotals_4_json, created_at, updated_at) VALUES (%d, %d, %s, %s, %s, %s, %s, %s, %d, %d, %d, %s, %s, %s, %s);\n",
                     (int) $s['id'],
+                    $userId,
                     $s['athlete_id'] !== null ? (string) ((int) $s['athlete_id']) : 'NULL',
                     $sqlEsc($s['athlete_name']),
                     $sqlEsc($s['session_date']),
@@ -150,7 +166,7 @@ try {
         jsonError('Format daftar atlet atau sesi latihan dalam backup tidak valid.', 422);
     }
 
-    $rules = getAppSettings($pdo);
+    $rules = getAppSettings($pdo, $userId);
     if (!empty($data['app_settings']) && is_array($data['app_settings']) && $mode === 'replace') {
         $tempRules = $rules;
         foreach ($data['app_settings'] as $item) {
@@ -170,18 +186,23 @@ try {
     $pdo->beginTransaction();
     try {
         if ($mode === 'replace') {
-            $pdo->exec('DELETE FROM arrow_scores');
-            $pdo->exec('DELETE FROM rambahan_totals');
-            $pdo->exec('DELETE FROM training_sessions');
-            $pdo->exec('DELETE FROM athletes');
+            $ownSessions = 'SELECT id FROM training_sessions WHERE user_id = :uid';
+            foreach ([
+                "DELETE FROM arrow_scores WHERE session_id IN ({$ownSessions})",
+                "DELETE FROM rambahan_totals WHERE session_id IN ({$ownSessions})",
+                'DELETE FROM training_sessions WHERE user_id = :uid',
+                'DELETE FROM athletes WHERE user_id = :uid',
+            ] as $deleteSql) {
+                $pdo->prepare($deleteSql)->execute([':uid' => $userId]);
+            }
         }
 
         $athleteIdMap = [];
         $insAthlete = $pdo->prepare(
-            'INSERT INTO athletes (name, club, bow_type, phone, notes) VALUES (:name, :club, :bow, :phone, :notes)'
+            'INSERT INTO athletes (user_id, name, club, bow_type, phone, notes) VALUES (:uid, :name, :club, :bow, :phone, :notes)'
             . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' RETURNING id' : '')
         );
-        $findAthlete = $pdo->prepare('SELECT id FROM athletes WHERE lower(name) = lower(:name) LIMIT 1');
+        $findAthlete = $pdo->prepare('SELECT id FROM athletes WHERE lower(name) = lower(:name) AND user_id = :uid LIMIT 1');
 
         $importedAthletes = 0;
         foreach ($data['athletes'] as $ath) {
@@ -195,7 +216,7 @@ try {
             $oldId = isset($ath['id']) ? (int) $ath['id'] : null;
 
             if ($mode === 'merge') {
-                $findAthlete->execute([':name' => $name]);
+                $findAthlete->execute([':name' => $name, ':uid' => $userId]);
                 $existing = $findAthlete->fetchColumn();
                 if ($existing !== false) {
                     if ($oldId !== null) {
@@ -206,6 +227,7 @@ try {
             }
 
             $insAthlete->execute([
+                ':uid' => $userId,
                 ':name' => $name,
                 ':club' => trim((string) ($ath['club'] ?? '')),
                 ':bow' => trim((string) ($ath['bow_type'] ?? 'Recurve')) ?: 'Recurve',
@@ -223,8 +245,8 @@ try {
 
         $insSession = $pdo->prepare(
             'INSERT INTO training_sessions
-             (athlete_id, athlete_name, session_date, coach_name, distance, notes, total_score, filled_arrows, x_count, subtotals_2_json, subtotals_4_json)
-             VALUES (:aid, :aname, :sdate, :coach, :dist, :notes, :total, :filled, :xc, :sub2, :sub4)'
+             (user_id, athlete_id, athlete_name, session_date, coach_name, distance, notes, total_score, filled_arrows, x_count, subtotals_2_json, subtotals_4_json)
+             VALUES (:uid, :aid, :aname, :sdate, :coach, :dist, :notes, :total, :filled, :xc, :sub2, :sub4)'
             . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' RETURNING id' : '')
         );
 
@@ -260,6 +282,7 @@ try {
             }
 
             $insSession->execute([
+                ':uid' => $userId,
                 ':aid' => $newAid,
                 ':aname' => $athleteName,
                 ':sdate' => $sessionDate,
@@ -281,15 +304,16 @@ try {
 
         if ($mode === 'replace' && !empty($data['app_settings']) && is_array($data['app_settings'])) {
             $upSet = $pdo->prepare(
-                "INSERT INTO app_settings (setting_key, setting_value, updated_at)
-                 VALUES (:k, :v, CURRENT_TIMESTAMP)
-                 ON CONFLICT(setting_key) DO UPDATE SET
+                "INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
+                 VALUES (:uid, :k, :v, CURRENT_TIMESTAMP)
+                 ON CONFLICT(user_id, setting_key) DO UPDATE SET
                    setting_value = excluded.setting_value,
                    updated_at = CURRENT_TIMESTAMP"
             );
             foreach ($data['app_settings'] as $item) {
                 if (is_array($item) && isset($item['setting_key'], $item['setting_value'])) {
                     $upSet->execute([
+                        ':uid' => $userId,
                         ':k' => (string) $item['setting_key'],
                         ':v' => (string) $item['setting_value'],
                     ]);
