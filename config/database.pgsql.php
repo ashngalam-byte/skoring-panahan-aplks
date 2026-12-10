@@ -122,6 +122,12 @@ final class PgDatabase
 
     private static function ensureColumns(PDO $pdo): void
     {
+        // Tiap ALTER/UPDATE di bawah adalah satu perjalanan ke Neon dan ALTER mengunci tabel,
+        // jadi jalankan sekali saja. user_settings dibuat paling akhir sehingga menjadi
+        // penanda selesai. Menambah migrasi baru berarti penanda ini harus ikut diganti.
+        if ($pdo->query("SELECT to_regclass('public.user_settings')")->fetchColumn() !== null) {
+            return;
+        }
         $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT ''");
         $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT NULL");
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(lower(username))');
@@ -134,11 +140,6 @@ final class PgDatabase
 
     private static function ensureOwnership(PDO $pdo): void
     {
-        // ALTER TABLE mengunci tabel walau kolomnya sudah ada, jadi jalankan sekali saja.
-        // user_settings dibuat paling akhir sehingga menjadi penanda migrasi selesai.
-        if ($pdo->query("SELECT to_regclass('public.user_settings')")->fetchColumn() !== null) {
-            return;
-        }
         // Pemilik data: setiap akun hanya melihat atlet, sesi, dan pengaturannya sendiri.
         foreach (['athletes', 'training_sessions'] as $table) {
             $pdo->exec("ALTER TABLE {$table} ADD COLUMN IF NOT EXISTS user_id INTEGER NULL");
