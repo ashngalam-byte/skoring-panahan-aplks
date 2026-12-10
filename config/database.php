@@ -136,6 +136,12 @@ final class Database
         if (!in_array('username', $userCols, true)) {
             $pdo->exec('ALTER TABLE users ADD COLUMN username TEXT NULL');
         }
+        if (!in_array('avatar_mime', $userCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN avatar_mime TEXT NOT NULL DEFAULT ''");
+        }
+        if (!in_array('avatar_data', $userCols, true)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN avatar_data TEXT NOT NULL DEFAULT ''");
+        }
 
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(lower(username))');
         $pdo->exec("UPDATE users SET username = trim(name) WHERE (username IS NULL OR trim(username) = '') AND trim(name) != ''");

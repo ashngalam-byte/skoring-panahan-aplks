@@ -85,7 +85,10 @@ final class PgDatabase
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
+            // Neon berjalan di belakang pgbouncer. Prepared statement sisi
+            // server bisa bertabrakan setelah tabel berubah, dan menghasilkan
+            // "cached plan must not change result type". Emulasi aman di sini.
+            PDO::ATTR_EMULATE_PREPARES => true,
         ];
 
         $pdo = new PDO($dsn, $user, $pass, $options);
@@ -124,5 +127,7 @@ final class PgDatabase
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(lower(username))');
         $pdo->exec("UPDATE users SET username = trim(name) WHERE (username IS NULL OR trim(username) = '') AND trim(name) != ''");
         $pdo->exec("ALTER TABLE auth_pins ADD COLUMN IF NOT EXISTS meta_json TEXT NOT NULL DEFAULT ''");
+        $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_mime TEXT NOT NULL DEFAULT ''");
+        $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data TEXT NOT NULL DEFAULT ''");
     }
 }

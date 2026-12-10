@@ -21,6 +21,10 @@ try {
     $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
     $avatarDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'avatars';
     $newAvatarPath = (string) $user['avatar_path'];
+    // Foto juga disimpan di database, karena hosting seperti Vercel melarang
+    // menulis file di luar folder sementara. null = tidak berubah.
+    $newAvatarData = null;
+    $newAvatarMime = null;
 
     // Upload Foto Profil (multipart/form-data) atau hapus foto
     if (str_contains($contentType, 'multipart/form-data') || !empty($_FILES['avatar'])) {
@@ -33,6 +37,8 @@ try {
                 @unlink($avatarDir . DIRECTORY_SEPARATOR . basename($newAvatarPath));
             }
             $newAvatarPath = '';
+            $newAvatarData = '';
+            $newAvatarMime = '';
         } elseif (!empty($_FILES['avatar']) && $_FILES['avatar']['error'] !== UPLOAD_ERR_NO_FILE) {
             $file = $_FILES['avatar'];
             if ($file['error'] !== UPLOAD_ERR_OK) {
@@ -57,16 +63,23 @@ try {
                 jsonError('Format foto harus JPG, PNG, atau WEBP yang valid.', 422);
             }
 
+            $bytes = @file_get_contents($file['tmp_name']);
+            if ($bytes === false || $bytes === '') {
+                jsonError('Gagal membaca file foto profil.', 500);
+            }
+
             $newFileName = sprintf('avatar_%d_%s.%s', $userId, bin2hex(random_bytes(8)), $extMap[$mime]);
             $destPath = $avatarDir . DIRECTORY_SEPARATOR . $newFileName;
-            if (!move_uploaded_file($file['tmp_name'], $destPath)) {
-                jsonError('Tidak dapat menyimpan foto profil ke server.', 500);
-            }
+            // Simpan ke file bila folder dapat ditulis. Kalau tidak, tetap aman
+            // karena salinan utama ada di database.
+            @move_uploaded_file($file['tmp_name'], $destPath);
 
             if ($newAvatarPath !== '' && is_file($avatarDir . DIRECTORY_SEPARATOR . basename($newAvatarPath))) {
                 @unlink($avatarDir . DIRECTORY_SEPARATOR . basename($newAvatarPath));
             }
             $newAvatarPath = $newFileName;
+            $newAvatarData = base64_encode((string) $bytes);
+            $newAvatarMime = $mime;
         }
 
         $usernameRaw = (string) ($_POST['username'] ?? ($user['username'] ?? $user['name']));
@@ -83,6 +96,8 @@ try {
                 @unlink($avatarDir . DIRECTORY_SEPARATOR . basename($newAvatarPath));
             }
             $newAvatarPath = '';
+            $newAvatarData = '';
+            $newAvatarMime = '';
         }
 
         $usernameRaw = (string) ($body['username'] ?? ($user['username'] ?? $user['name']));
@@ -131,6 +146,13 @@ try {
         $params[':phash'] = password_hash($newPassword, PASSWORD_DEFAULT);
     }
 
+    $avatarDataSql = '';
+    if ($newAvatarData !== null) {
+        $avatarDataSql = ', avatar_mime = :avatar_mime, avatar_data = :avatar_data';
+        $params[':avatar_mime'] = (string) $newAvatarMime;
+        $params[':avatar_data'] = (string) $newAvatarData;
+    }
+
     $upd = $pdo->prepare(
         "UPDATE users
          SET username = :username,
@@ -138,7 +160,7 @@ try {
              avatar_path = :avatar,
              role = :role,
              club = :club,
-             bio = :bio{$passwordSql},
+             bio = :bio{$passwordSql}{$avatarDataSql},
              updated_at = CURRENT_TIMESTAMP
          WHERE id = :id"
     );
