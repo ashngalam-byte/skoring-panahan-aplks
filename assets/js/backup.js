@@ -17,8 +17,8 @@
     }
 
     const MODE_HELP = {
-        merge: '<strong>Gabungkan (Merge):</strong> data dari file ditambahkan ke data yang sudah ada. Atlet dengan nama yang sama tidak digandakan, tetapi sesi latihan dari file tetap ditambahkan. Data saat ini tidak dihapus. Hindari memulihkan file yang sama dua kali agar riwayat tidak berganda.',
-        replace: '<strong>Ganti Semua (Replace):</strong> seluruh atlet, sesi latihan, dan skor yang ada saat ini <strong>dihapus</strong>, lalu diganti dengan isi file. Pengaturan skor dari file juga dipulihkan. Tindakan ini tidak dapat dibatalkan.',
+        merge: '<strong>Tambahkan:</strong> isi file ditambahkan ke data sekarang. Tidak ada yang dihapus. Jangan memasukkan file yang sama dua kali, nanti riwayat latihan jadi dobel.',
+        replace: '<strong>Hapus dan ganti:</strong> semua atlet, latihan, dan skor sekarang <strong>dihapus</strong>, lalu diganti isi file. Tidak bisa dibatalkan.',
     };
 
     function updateModeHelp() {
@@ -45,18 +45,19 @@
                 const json = JSON.parse(String(reader.result || '{}'));
                 const data = json.data || {};
                 if (!Array.isArray(data.athletes) || !Array.isArray(data.training_sessions)) {
-                    throw new Error('Struktur file backup tidak valid.');
+                    throw new Error('File ini bukan cadangan ArrowScore.');
                 }
                 parsedBackup = json;
                 dom.previewBox.innerHTML = `
-                    File siap dipulihkan: <strong>${global.AppUtils.escapeHtml(file.name)}</strong><br>
+                    File siap dikembalikan: <strong>${global.AppUtils.escapeHtml(file.name)}</strong><br>
                     Berisi <strong>${data.athletes.length}</strong> data atlet dan <strong>${data.training_sessions.length}</strong> sesi latihan
                     ${json.exported_at ? `(Diekspor: ${global.AppUtils.escapeHtml(json.exported_at)})` : ''}.
                 `;
                 dom.previewBox.classList.remove('hidden');
                 dom.restoreBtn.disabled = false;
             } catch (err) {
-                global.AppUtils.showToast(err.message || 'File JSON backup tidak valid.', 'error');
+                // Pesan bawaan JSON.parse berbahasa teknis, ganti dengan yang mudah dimengerti.
+                global.AppUtils.showToast(err instanceof SyntaxError ? 'File ini bukan cadangan ArrowScore.' : err.message, 'error');
                 dom.fileInput.value = '';
             }
         };
@@ -68,11 +69,11 @@
         const mode = dom.restoreMode.value;
 
         const ok = await global.AppUtils.confirmDialog({
-            title: mode === 'replace' ? 'Ganti Seluruh Data?' : 'Pulihkan & Gabungkan Data?',
+            title: mode === 'replace' ? 'Hapus dan Ganti Data?' : 'Tambahkan Data?',
             message: mode === 'replace'
-                ? 'Mode Replace akan menghapus seluruh data atlet, riwayat, dan skor saat ini, lalu menggantinya dengan isi file backup. Pengaturan skor juga ditimpa. Tindakan ini tidak dapat dibatalkan. Lanjutkan?'
-                : 'Data dari file backup akan ditambahkan ke data saat ini. Atlet dengan nama yang sama tidak digandakan, tetapi sesi latihan dari file tetap ditambahkan. Lanjutkan?',
-            confirmText: 'Ya, Pulihkan',
+                ? 'Semua atlet, riwayat, dan skor sekarang akan dihapus, lalu diganti isi file cadangan. Pengaturan skor juga ikut diganti. Tidak bisa dibatalkan. Lanjutkan?'
+                : 'Isi file cadangan akan ditambahkan ke data sekarang. Tidak ada yang dihapus. Lanjutkan?',
+            confirmText: 'Ya, Kembalikan',
             danger: mode === 'replace',
         });
         if (!ok) return;
@@ -83,7 +84,7 @@
                 mode,
                 backup: parsedBackup,
             });
-            global.AppUtils.showToast(res.message || 'Data berhasil dipulihkan.', 'success', 4200);
+            global.AppUtils.showToast(res.message || 'Data berhasil dikembalikan.', 'success', 4200);
             dom.fileInput.value = '';
             dom.previewBox.classList.add('hidden');
             parsedBackup = null;
@@ -93,7 +94,7 @@
             if (global.StatsPage) await global.StatsPage.reload();
             if (global.SettingsPage) await global.SettingsPage.reload();
         } catch (err) {
-            global.AppUtils.showToast(err.message || 'Gagal memulihkan backup.', 'error', 4200);
+            global.AppUtils.showToast(err.message || 'Gagal mengembalikan data.', 'error', 4200);
             dom.restoreBtn.disabled = false;
         }
     }
@@ -529,9 +530,6 @@
     function bindEvents() {
         document.getElementById('btn-download-json-backup').addEventListener('click', () => {
             window.location.href = global.ArcheryApi.resolveUrl('api/backup.php?format=json&download=1');
-        });
-        document.getElementById('btn-download-sql-backup').addEventListener('click', () => {
-            window.location.href = global.ArcheryApi.resolveUrl('api/backup.php?format=sql');
         });
         document.getElementById('btn-download-pdf-backup').addEventListener('click', handleDownloadPDF);
         dom.fileInput.addEventListener('change', handleFileSelect);
