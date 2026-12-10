@@ -233,6 +233,33 @@ body {
     padding: 12px 14px 16px;
 }
 
+.sidebar-install-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-bottom: 10px;
+    padding: 11px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sidebar-install-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.sidebar-install-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
 .sidebar-promo-card {
     background: linear-gradient(145deg, #1e3a8a, #2563eb);
     color: #ffffff;
@@ -2355,6 +2382,7 @@ input[type="text"].arrow-input:focus {
 
 .auth-card {
     width: 100%;
+    min-width: 0;
     max-width: 468px;
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(18px);
@@ -2396,6 +2424,33 @@ input[type="text"].arrow-input:focus {
     margin: 6px 0 0;
     font-size: 13.5px;
     color: var(--text-secondary);
+}
+
+.auth-install-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 18px;
+    padding: 11px 14px;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    border-radius: 11px;
+    background: rgba(37, 99, 235, 0.07);
+    color: #1d4ed8;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-install-btn:hover {
+    background: rgba(37, 99, 235, 0.12);
+}
+
+.auth-install-btn svg {
+    width: 18px;
+    height: 18px;
 }
 
 /* Segmented Control ala iOS */

@@ -1,0 +1,34 @@
+{
+  "id": "/",
+  "name": "ArrowScore — Sistem Skoring Latihan Panahan",
+  "short_name": "ArrowScore",
+  "description": "Catat skor latihan panahan 12 rambahan, pantau statistik, dan simpan riwayat latihan.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1b33",
+  "theme_color": "#0b1b33",
+  "categories": ["sports", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

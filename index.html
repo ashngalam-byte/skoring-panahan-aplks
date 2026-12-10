@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ArrowScore — Sistem Skoring Latihan Panahan</title>
+    <meta name="theme-color" content="#0b1b33">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ArrowScore">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/print.css" media="print">
 </head>
@@ -86,6 +94,15 @@
                     </button>
                 </form>
             </div>
+
+            <button type="button" class="auth-install-btn" data-install-app>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 3v12"></path>
+                    <path d="M7 10l5 5 5-5"></path>
+                    <path d="M5 21h14"></path>
+                </svg>
+                <span>Pasang Aplikasi di HP</span>
+            </button>
         </div>
     </div>
 
@@ -186,6 +203,14 @@
             </nav>
 
             <div class="sidebar-footer">
+                <button type="button" id="btn-install-app" class="sidebar-install-btn hidden" data-install-app>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3v12"></path>
+                        <path d="M7 10l5 5 5-5"></path>
+                        <path d="M5 21h14"></path>
+                    </svg>
+                    <span>Pasang Aplikasi</span>
+                </button>
                 <div class="sidebar-promo-card" aria-hidden="true">
                     <div class="promo-archer-badge">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1732,5 +1757,6 @@
     <script src="assets/js/app.js"></script>
     <script src="assets/js/live.js"></script>
     <script src="assets/js/motion.js"></script>
+    <script src="assets/js/pwa.js"></script>
 </body>
 </html>
