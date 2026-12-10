@@ -6673,8 +6673,9 @@ table tbody tr {
     animation: iosButtonSheen 0.9s ease forwards;
 }
 
-.home-hero-actions .btn > *,
-.header-actions .btn > * {
+/* Ripple dikecualikan: ia harus tetap absolute, kalau tidak tombol ikut membesar. */
+.home-hero-actions .btn > :not(.motion-ripple),
+.header-actions .btn > :not(.motion-ripple) {
     position: relative;
     z-index: 1;
 }
