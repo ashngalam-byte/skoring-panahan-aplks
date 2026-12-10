@@ -6,10 +6,10 @@ require_once __DIR__ . '/scoring_calc.php';
 /**
  * Mengambil detail lengkap satu sesi latihan termasuk matriks 12x6 dan ringkasan rambahan.
  */
-function fetchSessionDetail(PDO $pdo, int $sessionId): ?array
+function fetchSessionDetail(PDO $pdo, int $sessionId, int $userId): ?array
 {
-    $stmt = $pdo->prepare('SELECT * FROM training_sessions WHERE id = :id');
-    $stmt->execute([':id' => $sessionId]);
+    $stmt = $pdo->prepare('SELECT * FROM training_sessions WHERE id = :id AND user_id = :uid');
+    $stmt->execute([':id' => $sessionId, ':uid' => $userId]);
     $session = $stmt->fetch();
     if (!$session) {
         return null;

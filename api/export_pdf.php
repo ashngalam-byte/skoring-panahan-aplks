@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 require_once dirname(__DIR__) . '/includes/session_repository.php';
 
 /**
@@ -30,10 +31,28 @@ final class SimpleArcheryPdf
         return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $clean);
     }
 
-    private function approxWidth(string $text, float $fontSize): float
+    // Lebar huruf Helvetica per 1000 unit, A-Z berurutan. Perkiraan rata-rata
+    // membuat judul kolom meleset ke kanan lalu tertutup kotak berikutnya.
+    private const CAPS_REGULAR = [667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611];
+    private const CAPS_BOLD = [722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611];
+
+    private function textWidth(string $text, float $fontSize, bool $bold): float
     {
-        $len = strlen($text);
-        return $len * $fontSize * 0.50;
+        $caps = $bold ? self::CAPS_BOLD : self::CAPS_REGULAR;
+        $units = 0;
+        foreach (str_split($text) as $ch) {
+            if ($ch >= 'A' && $ch <= 'Z') {
+                $units += $caps[ord($ch) - ord('A')];
+            } elseif ($ch === ' ') {
+                $units += 278;
+            } elseif ($ch === '-' || $ch === ':') {
+                $units += 333;
+            } else {
+                // Angka tepat 556; huruf kecil didekati.
+                $units += $bold && !ctype_digit($ch) ? 611 : 556;
+            }
+        }
+        return $units * $fontSize / 1000.0;
     }
 
     public function setFillRgb(float $r, float $g, float $b): void
@@ -70,7 +89,7 @@ final class SimpleArcheryPdf
     public function drawCenteredText(string $text, float $boxX, float $boxTop, float $boxW, float $boxH, float $size = 10.0, bool $bold = false, float $r = 0.08, float $g = 0.11, float $b = 0.16): void
     {
         $clean = iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $text) ?: $text;
-        $tw = $this->approxWidth($clean, $size);
+        $tw = $this->textWidth($clean, $size, $bold);
         $tx = $boxX + max(2.0, ($boxW - $tw) / 2.0);
         $baselineTop = $boxTop + ($boxH / 2.0) + ($size * 0.34);
         $this->drawText($text, $tx, $baselineTop, $size, $bold, $r, $g, $b);
@@ -136,7 +155,8 @@ final class SimpleArcheryPdf
 
 $method = requireMethod(['GET', 'POST']);
 $pdo = Database::getConnection();
-$settings = getAppSettings($pdo);
+$userId = requireUserId($pdo);
+$settings = getAppSettings($pdo, $userId);
 
 try {
     $session = null;
@@ -145,7 +165,7 @@ try {
         if ($id <= 0) {
             jsonError('ID sesi latihan wajib disertakan.', 400);
         }
-        $session = fetchSessionDetail($pdo, $id);
+        $session = fetchSessionDetail($pdo, $id, $userId);
         if ($session === null) {
             jsonError('Sesi latihan tidak ditemukan.', 404);
         }

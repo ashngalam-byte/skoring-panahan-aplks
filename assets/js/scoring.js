@@ -254,13 +254,19 @@
         return calc;
     }
 
+    // Draft dipisah per akun agar tidak terbawa saat ganti akun di perangkat yang sama.
+    function draftKey() {
+        const user = global.AuthManager ? global.AuthManager.getUser() : null;
+        return `${DRAFT_KEY}_${user ? user.id : 'anon'}`;
+    }
+
     function saveDraftIfEnabled() {
         if (!state.settings.auto_save_draft || state.sessionId !== null) {
             return;
         }
         try {
             const payload = collectPayload();
-            localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+            localStorage.setItem(draftKey(), JSON.stringify(payload));
         } catch (_err) {
             // Abaikan error kuota storage
         }
@@ -268,14 +274,14 @@
 
     function clearDraft() {
         try {
-            localStorage.removeItem(DRAFT_KEY);
+            localStorage.removeItem(draftKey());
         } catch (_err) {}
     }
 
     function restoreDraftIfAvailable() {
         if (!state.settings.auto_save_draft) return;
         try {
-            const raw = localStorage.getItem(DRAFT_KEY);
+            const raw = localStorage.getItem(draftKey());
             if (!raw) return;
             const draft = JSON.parse(raw);
             if (!draft || !Array.isArray(draft.arrows)) return;
@@ -536,7 +542,7 @@
             document.body.appendChild(a);
             a.click();
             a.remove();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
             global.AppUtils.showToast('File PDF berhasil diunduh.', 'success');
         } catch (err) {
             global.AppUtils.showToast(err.message || 'Gagal mengekspor PDF.', 'error');

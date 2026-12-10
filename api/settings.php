@@ -2,13 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 
 $method = requireMethod(['GET', 'PUT', 'POST']);
 $pdo = Database::getConnection();
+$userId = requireUserId($pdo);
 
 try {
     if ($method === 'GET') {
-        jsonResponse(['ok' => true, 'settings' => getAppSettings($pdo)]);
+        jsonResponse(['ok' => true, 'settings' => getAppSettings($pdo, $userId)]);
     }
 
     $body = readJsonBody();
@@ -50,14 +52,14 @@ try {
     $pdo->beginTransaction();
     try {
         $stmt = $pdo->prepare(
-            "INSERT INTO app_settings (setting_key, setting_value, updated_at)
-             VALUES (:k, :v, CURRENT_TIMESTAMP)
-             ON CONFLICT(setting_key) DO UPDATE SET
+            "INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
+             VALUES (:uid, :k, :v, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_id, setting_key) DO UPDATE SET
                setting_value = excluded.setting_value,
                updated_at = CURRENT_TIMESTAMP"
         );
         foreach ($pairs as $k => $v) {
-            $stmt->execute([':k' => $k, ':v' => $v]);
+            $stmt->execute([':uid' => $userId, ':k' => $k, ':v' => $v]);
         }
         $pdo->commit();
     } catch (Throwable $e) {
@@ -70,7 +72,7 @@ try {
     jsonResponse([
         'ok' => true,
         'message' => 'Pengaturan aplikasi berhasil disimpan.',
-        'settings' => getAppSettings($pdo),
+        'settings' => getAppSettings($pdo, $userId),
     ]);
 } catch (Throwable $e) {
     jsonError('Terjadi kesalahan server: ' . $e->getMessage(), 500);

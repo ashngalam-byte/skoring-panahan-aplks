@@ -83,6 +83,18 @@ function getAuthenticatedUser(PDO $pdo): ?array
     return $user ?: null;
 }
 
+/**
+ * Menghentikan request dengan 401 bila belum login. Mengembalikan ID akun.
+ */
+function requireUserId(PDO $pdo): int
+{
+    $user = getAuthenticatedUser($pdo);
+    if ($user === null) {
+        jsonError('Silakan masuk terlebih dahulu.', 401);
+    }
+    return (int) $user['id'];
+}
+
 function issueAuthCookie(PDO $pdo, int $userId): string
 {
     $rawToken = bin2hex(random_bytes(32));

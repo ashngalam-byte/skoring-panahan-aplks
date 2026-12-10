@@ -129,3 +129,14 @@ INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES
     ('auto_save_draft', '1'),
     ('wa_gateway_url', ''),
     ('wa_gateway_token', '');
+
+-- Pemilik data per akun. Jalankan sekali.
+ALTER TABLE athletes ADD COLUMN user_id INT NULL;
+ALTER TABLE training_sessions ADD COLUMN user_id INT NULL;
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id INT NOT NULL,
+    setting_key VARCHAR(64) NOT NULL,
+    setting_value TEXT NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, setting_key)
+);

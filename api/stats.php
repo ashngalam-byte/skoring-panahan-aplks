@@ -2,13 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 
 requireMethod(['GET']);
 $pdo = Database::getConnection();
+$userId = requireUserId($pdo);
 
 try {
-    $where = [];
-    $params = [];
+    $where = ['ts.user_id = :uid'];
+    $params = [':uid' => $userId];
 
     if (!empty($_GET['athlete_id'])) {
         $where[] = 'ts.athlete_id = :athlete_id';
@@ -23,7 +25,7 @@ try {
         $params[':date_to'] = (string) $_GET['date_to'];
     }
 
-    $whereSql = $where !== [] ? (' WHERE ' . implode(' AND ', $where)) : '';
+    $whereSql = ' WHERE ' . implode(' AND ', $where);
 
     // 1. Ringkasan KPI
     $summarySql = "SELECT

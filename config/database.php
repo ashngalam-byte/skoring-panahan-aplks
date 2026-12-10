@@ -143,6 +143,24 @@ final class Database
             $pdo->exec("ALTER TABLE users ADD COLUMN avatar_data TEXT NOT NULL DEFAULT ''");
         }
 
+        // Pemilik data: setiap akun hanya melihat atlet, sesi, dan pengaturannya sendiri.
+        foreach (['athletes', 'training_sessions'] as $table) {
+            $cols = array_column($pdo->query("PRAGMA table_info({$table})")->fetchAll(), 'name');
+            if (!in_array('user_id', $cols, true)) {
+                $pdo->exec("ALTER TABLE {$table} ADD COLUMN user_id INTEGER NULL");
+            }
+            $pdo->exec("CREATE INDEX IF NOT EXISTS idx_{$table}_user ON {$table}(user_id)");
+        }
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS user_settings (
+                user_id INTEGER NOT NULL,
+                setting_key TEXT NOT NULL,
+                setting_value TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (user_id, setting_key)
+            )'
+        );
+
         $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(lower(username))');
         $pdo->exec("UPDATE users SET username = trim(name) WHERE (username IS NULL OR trim(username) = '') AND trim(name) != ''");
 

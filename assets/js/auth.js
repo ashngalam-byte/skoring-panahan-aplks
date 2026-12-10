@@ -361,23 +361,44 @@
         dom.navProfileBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     }
 
+    // Foto dari kamera HP biasanya jauh di atas batas 2 MB, jadi diperkecil dulu di browser.
+    async function shrinkImage(file, maxSide = 800) {
+        const url = URL.createObjectURL(file);
+        try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; // JPEG tidak punya transparansi
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+            if (!blob) throw new Error('toBlob gagal');
+            return new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
     async function handleAvatarFileChange() {
         const file = dom.profileAvatarInput.files && dom.profileAvatarInput.files[0];
         if (!file) return;
 
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-            global.AppUtils.showToast('Pilih gambar berformat JPG, PNG, atau WEBP.', 'error');
-            dom.profileAvatarInput.value = '';
-            return;
-        }
-        if (file.size > 2 * 1024 * 1024) {
-            global.AppUtils.showToast('Ukuran foto maksimal 2 MB.', 'error');
+        let photo;
+        try {
+            photo = await shrinkImage(file);
+        } catch (_err) {
+            global.AppUtils.showToast('Foto tidak bisa dibaca. Pilih gambar JPG, PNG, atau WEBP.', 'error');
             dom.profileAvatarInput.value = '';
             return;
         }
 
         const fd = new FormData();
-        fd.append('avatar', file);
+        fd.append('avatar', photo);
         fd.append('username', dom.profUsername.value.trim() || state.user?.username || 'pengguna');
         fd.append('name', dom.profName.value.trim() || state.user?.name || 'Pengguna');
         fd.append('role', dom.profRole.value);
@@ -462,13 +483,13 @@
 
         try {
             await global.ArcheryApi.logout();
-        } catch (_err) {}
+        } catch (err) {
+            global.AppUtils.showToast(err.message || 'Gagal keluar. Coba lagi.', 'error');
+            return;
+        }
 
-        state.user = null;
-        setAuthMode('login');
-        dom.appShell.classList.add('hidden');
-        dom.authScreen.classList.remove('hidden');
-        global.AppUtils.showToast('Anda telah keluar dari akun.', 'info');
+        // Muat ulang agar data akun sebelumnya tidak tertinggal di layar.
+        global.location.reload();
     }
 
     function bindEvents() {

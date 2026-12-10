@@ -2,9 +2,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/auth_helper.php';
 
 $method = requireMethod(['GET', 'POST', 'PUT', 'DELETE']);
 $pdo = Database::getConnection();
+$userId = requireUserId($pdo);
 
 try {
     if ($method === 'GET') {
@@ -16,9 +18,11 @@ try {
                     MAX(ts.session_date) AS last_session_date
                 FROM athletes a
                 LEFT JOIN training_sessions ts ON ts.athlete_id = a.id
+                WHERE a.user_id = :uid
                 GROUP BY a.id
                 ORDER BY LOWER(a.name) ASC";
-        $stmt = $pdo->query($sql);
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([':uid' => $userId]);
         $athletes = [];
         foreach ($stmt->fetchAll() as $row) {
             $athletes[] = [
@@ -59,9 +63,10 @@ try {
         if ($method === 'POST') {
             $returning = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' RETURNING id' : '';
             $stmt = $pdo->prepare(
-                'INSERT INTO athletes (name, club, bow_type, phone, notes) VALUES (:name, :club, :bow, :phone, :notes)' . $returning
+                'INSERT INTO athletes (user_id, name, club, bow_type, phone, notes) VALUES (:uid, :name, :club, :bow, :phone, :notes)' . $returning
             );
             $stmt->execute([
+                ':uid' => $userId,
                 ':name' => $name,
                 ':club' => $club,
                 ':bow' => $bowType !== '' ? $bowType : 'Recurve',
@@ -83,7 +88,7 @@ try {
                      phone = :phone,
                      notes = :notes,
                      updated_at = CURRENT_TIMESTAMP
-                 WHERE id = :id"
+                 WHERE id = :id AND user_id = :uid"
             );
             $stmt->execute([
                 ':name' => $name,
@@ -92,18 +97,19 @@ try {
                 ':phone' => $phone,
                 ':notes' => $notes,
                 ':id' => $id,
+                ':uid' => $userId,
             ]);
             if ($stmt->rowCount() === 0) {
-                $chk = $pdo->prepare('SELECT id FROM athletes WHERE id = :id');
-                $chk->execute([':id' => $id]);
+                $chk = $pdo->prepare('SELECT id FROM athletes WHERE id = :id AND user_id = :uid');
+                $chk->execute([':id' => $id, ':uid' => $userId]);
                 if (!$chk->fetch()) {
                     jsonError('Data atlet tidak ditemukan.', 404);
                 }
             }
 
             // Sinkronkan nama atlet pada riwayat yang terhubung
-            $sync = $pdo->prepare('UPDATE training_sessions SET athlete_name = :name WHERE athlete_id = :id');
-            $sync->execute([':name' => $name, ':id' => $id]);
+            $sync = $pdo->prepare('UPDATE training_sessions SET athlete_name = :name WHERE athlete_id = :id AND user_id = :uid');
+            $sync->execute([':name' => $name, ':id' => $id, ':uid' => $userId]);
         }
 
         $fetch = $pdo->prepare('SELECT * FROM athletes WHERE id = :id');
@@ -127,8 +133,8 @@ try {
             jsonError('ID atlet wajib disertakan.', 400);
         }
 
-        $stmt = $pdo->prepare('DELETE FROM athletes WHERE id = :id');
-        $stmt->execute([':id' => $id]);
+        $stmt = $pdo->prepare('DELETE FROM athletes WHERE id = :id AND user_id = :uid');
+        $stmt->execute([':id' => $id, ':uid' => $userId]);
         if ($stmt->rowCount() === 0) {
             jsonError('Atlet tidak ditemukan.', 404);
         }
