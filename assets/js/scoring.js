@@ -542,7 +542,7 @@
             document.body.appendChild(a);
             a.click();
             a.remove();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
             global.AppUtils.showToast('File PDF berhasil diunduh.', 'success');
         } catch (err) {
             global.AppUtils.showToast(err.message || 'Gagal mengekspor PDF.', 'error');

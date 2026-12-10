@@ -129,6 +129,16 @@ final class PgDatabase
         $pdo->exec("ALTER TABLE auth_pins ADD COLUMN IF NOT EXISTS meta_json TEXT NOT NULL DEFAULT ''");
         $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_mime TEXT NOT NULL DEFAULT ''");
         $pdo->exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data TEXT NOT NULL DEFAULT ''");
+        self::ensureOwnership($pdo);
+    }
+
+    private static function ensureOwnership(PDO $pdo): void
+    {
+        // ALTER TABLE mengunci tabel walau kolomnya sudah ada, jadi jalankan sekali saja.
+        // user_settings dibuat paling akhir sehingga menjadi penanda migrasi selesai.
+        if ($pdo->query("SELECT to_regclass('public.user_settings')")->fetchColumn() !== null) {
+            return;
+        }
         // Pemilik data: setiap akun hanya melihat atlet, sesi, dan pengaturannya sendiri.
         foreach (['athletes', 'training_sessions'] as $table) {
             $pdo->exec("ALTER TABLE {$table} ADD COLUMN IF NOT EXISTS user_id INTEGER NULL");
