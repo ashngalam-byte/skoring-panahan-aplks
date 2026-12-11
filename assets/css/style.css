@@ -7552,8 +7552,86 @@ img, svg, video, canvas, iframe {
     .card {
         padding: 14px 12px;
     }
+    /* Tabel skor harus muat di layar HP tanpa digeser */
     .scoring-table {
-        min-width: 560px;
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .scoring-table thead th {
+        font-size: 8px;
+        padding: 4px 0;
+        letter-spacing: 0;
+    }
+
+    .scoring-table thead th.col-rambahan {
+        width: 8.5%;
+        font-size: 7.5px;
+    }
+
+    .scoring-table thead th.col-jumlah-group {
+        width: 24%;
+        font-size: 7.5px;
+        padding: 3px 0;
+    }
+
+    .scoring-table thead th.col-jumlah-sub {
+        width: 8%;
+        font-size: 6.5px;
+        padding: 3px 0;
+        letter-spacing: 0;
+        overflow: visible;
+    }
+
+    .scoring-table tbody td.cell-rambahan {
+        font-size: 10.5px;
+    }
+
+    .scoring-table tbody td.cell-arrow,
+    .scoring-table tbody td.cell-subtotal {
+        padding: 2px;
+    }
+
+    input[type="text"].arrow-input {
+        height: 32px;
+        font-size: 12.5px;
+        border-radius: 5px;
+    }
+
+    .scoring-table tbody td.cell-sub-1,
+    .scoring-table tbody td.cell-sub-2,
+    .scoring-table tbody td.cell-sub-4 {
+        font-size: 10px;
+        padding: 1px 0;
+    }
+
+    .scoring-table tfoot td.total-label-cell {
+        padding: 8px 6px;
+    }
+
+    .scoring-table tfoot td.total-value-cell {
+        font-size: 10.5px;
+        padding: 6px 0;
+    }
+
+    .total-label-wrap {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .total-label-wrap strong {
+        font-size: 11px;
+    }
+
+    .total-label-wrap span {
+        font-size: 9.5px;
+        line-height: 1.35;
+    }
+
+    .scoring-table tfoot td.total-label-cell {
+        text-align: left;
     }
 }
 @media print {
